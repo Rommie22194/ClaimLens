@@ -8,7 +8,7 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 1 of 20. Retrieval and post normalization work today.
+> **Status:** Day 2 of 20. Post normalization, BM25 retrieval, and the Climate-FEVER data pipeline work today.
 > Progress is tracked day by day in [ROADMAP.md](ROADMAP.md).
 
 ## Research question
@@ -50,6 +50,7 @@ benchmark. Results will appear in the table below as the project progresses.
 | `claimlens/schema.py` | Core data types: `Claim`, `Evidence`, `Hit`, `Verdict` |
 | `claimlens/normalize.py` | Rule-based cleanup of noisy social media text |
 | `claimlens/retrieve.py` | Corpus loading and BM25 retrieval |
+| `claimlens/data.py` | Climate-FEVER download, parsing, evidence corpus, and statistics |
 | `claimlens/__main__.py` | Command-line interface |
 | `data/sample_corpus.jsonl` | 12 short climate facts for a quick demo without downloads |
 
@@ -96,6 +97,28 @@ Options:
 | `--corpus PATH` | Use your own corpus (JSON Lines with `id`, `title`, `text`) |
 | `--raw` | Search with the post as-is, without normalization (useful for comparison) |
 
+### Use the real Climate-FEVER corpus
+
+Download the dataset (3 MB, saved to `data/raw/`) and build the evidence corpus:
+
+```bash
+python -m claimlens.data prepare
+python -m claimlens search "volcanoes emit more CO2 than humans 🌋 #ClimateScam" --corpus data/raw/climate-fever-corpus.jsonl
+```
+
+Output (top result):
+
+```
+[1] Carbon dioxide:185 (15.66) Carbon dioxide
+    Human activities emit about 29 billion tons of carbon dioxide per year, while volcanoes emit between 0.2 and 0.3 billion tons.
+```
+
+Print dataset statistics:
+
+```bash
+python -m claimlens.data stats
+```
+
 ## Running tests
 
 ```bash
@@ -105,8 +128,19 @@ python -m pytest -q
 ## Data
 
 - **Sample corpus** (`data/sample_corpus.jsonl`): written for this repo, for demos and tests.
-- **Climate-FEVER** (from Day 2): 1,535 real-world climate claims with Wikipedia evidence and
-  labels. Diggelmann et al., 2020. [Paper](https://arxiv.org/abs/2012.00614)
+- **Climate-FEVER**: real-world climate claims, each with 5 candidate Wikipedia sentences labeled
+  by annotators. Diggelmann et al., 2020. [Paper](https://arxiv.org/abs/2012.00614) /
+  [Source](https://github.com/tdiggelm/climate-fever-dataset)
+
+| Statistic | Value |
+| --- | --- |
+| Claims | 1,535 |
+| Claim labels | SUPPORTS 654, NOT_ENOUGH_INFO 474, REFUTES 253, DISPUTED 154 |
+| Claims with gold evidence | 1,061 (used for retrieval evaluation) |
+| Evidence corpus | 5,240 unique sentences from 1,344 Wikipedia articles |
+| Median length | 19 words per claim, 25 words per evidence sentence |
+
+A sentence counts as **gold evidence** for a claim when annotators labeled it SUPPORTS or REFUTES.
 
 ## Roadmap
 
@@ -116,4 +150,6 @@ See [ROADMAP.md](ROADMAP.md) for the full 20-day plan with a "done when" check f
 
 - The rule-based normalizer handles English only.
 - The sample corpus is tiny and only for demonstration. Real evaluation uses Climate-FEVER.
+- The Climate-FEVER corpus contains only the 5,240 candidate sentences, not all of Wikipedia.
+  Retrieval is easier in this closed setting than it would be on the open web.
 - A verdict from ClaimLens is a research output, not a final judgment on truth.

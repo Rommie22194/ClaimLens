@@ -6,6 +6,7 @@ class Verdict(str, Enum):
     SUPPORTS = "SUPPORTS"
     REFUTES = "REFUTES"
     NOT_ENOUGH_INFO = "NOT_ENOUGH_INFO"
+    DISPUTED = "DISPUTED"
 
 
 @dataclass(frozen=True)
