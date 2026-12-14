@@ -1,0 +1,54 @@
+# ClaimLens: 20-Day Roadmap
+
+Start: **2026-12-14 (Day 1)**. Finish: **2027-01-02 (Day 20)**.
+
+Rule for every day: the work ends in something you can run or measure, then you commit and push.
+Each commit message starts with the day number, e.g. `day03: add Recall@k evaluation`.
+
+## Research question
+
+> How much does social-media noise (hashtags, emojis, slang, typos, URLs, mentions) hurt
+> retrieval-augmented fact-checking, and how much of that loss does claim normalization recover?
+
+This question is small enough for 20 days, gives a clear results table, and is easy to explain
+in an interview.
+
+## Week 1: Baseline RAG pipeline (Day 1 to 7)
+
+| Day | Date | Task | Done when |
+| --- | --- | --- | --- |
+| 1 | Dec 14 | Project scaffold, data schema, rule-based normalizer, BM25 retriever on a sample corpus, tests | `pytest` passes and `python -m claimlens search "..."` returns evidence |
+| 2 | Dec 15 | Load Climate-FEVER (1,535 real-world claims) from Hugging Face, build the evidence corpus, print dataset statistics | `python -m claimlens.data stats` prints label counts |
+| 3 | Dec 16 | Retrieval evaluation: Recall@k and MRR. Record BM25 baseline | `results/retrieval_bm25.json` exists |
+| 4 | Dec 17 | Dense retriever (`intfloat/e5-small-v2` or `all-MiniLM-L6-v2`) with FAISS | Dense numbers in `results/` |
+| 5 | Dec 18 | Hybrid retrieval (Reciprocal Rank Fusion) and a cross-encoder reranker | One table comparing BM25, dense, hybrid, hybrid+rerank |
+| 6 | Dec 19 | LLM verdict step: SUPPORTS / REFUTES / NOT_ENOUGH_INFO with cited evidence IDs. Pluggable backend (local small model or API) | `python -m claimlens check "..."` prints a verdict and citations |
+| 7 | Dec 20 | End-to-end evaluation: accuracy and macro-F1. Buffer day for catching up | `results/e2e_clean.json` exists |
+
+## Week 2: The experiment (Day 8 to 14)
+
+| Day | Date | Task | Done when |
+| --- | --- | --- | --- |
+| 8 | Dec 21 | Seeded noise generator that turns a clean claim into a tweet-like post | Same seed gives the same output, covered by a test |
+| 9 | Dec 22 | Run the pipeline on noisy claims and measure the drop | `results/e2e_noisy.json` exists |
+| 10 | Dec 23 | LLM-based claim rewriting ("extract the factual claim from this post") | Rewriter has its own test with a fixed example |
+| 11 | Dec 24 | Ablation table: {clean, noisy, rule-normalized, LLM-normalized} x {BM25, dense, hybrid} | `results/ablation.md` |
+| 12 | Dec 25 | Error analysis: label 50 failures by cause | `docs/error_analysis.md` |
+| 13 | Dec 26 | Test on real tweets from the CheckThat! Lab dataset (optional, if time allows) | Small table of results on real posts |
+| 14 | Dec 27 | Buffer: refactor, raise test coverage, fix anything late | CI-ready test suite |
+
+## Week 3: Product and application (Day 15 to 20)
+
+| Day | Date | Task | Done when |
+| --- | --- | --- | --- |
+| 15 | Dec 28 | Streamlit demo: paste a post, see the verdict, evidence, and normalized claim | `streamlit run app.py` works |
+| 16 | Dec 29 | GitHub Actions CI running `pytest`, plus one-command setup | Green CI badge in README |
+| 17 | Dec 30 | Final README: architecture diagram, results table, screenshots | README reads well for a stranger |
+| 18 | Dec 31 | Technical report (4 pages, ACL style): motivation, method, results, limitations | `docs/report.pdf` |
+| 19 | Jan 1 | Demo GIF, clean up, tag `v1.0` | Release `v1.0` on GitHub |
+| 20 | Jan 2 | Application package: research statement that links this project to the target NAIST lab | Statement draft and final repo link |
+
+## If you fall behind
+
+Cut in this order: Day 13 (real tweets), then the reranker on Day 5, then the Streamlit demo.
+Never cut Day 11 (the ablation table). It is the core result of the project.
