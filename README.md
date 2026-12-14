@@ -8,7 +8,8 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 2 of 20. Post normalization, BM25 retrieval, and the Climate-FEVER data pipeline work today.
+> **Status:** Day 3 of 20. Post normalization, BM25 retrieval, the Climate-FEVER data pipeline, and
+> retrieval evaluation work today.
 > Progress is tracked day by day in [ROADMAP.md](ROADMAP.md).
 
 ## Research question
@@ -22,10 +23,30 @@ benchmark. Results will appear in the table below as the project progresses.
 
 | Input | BM25 Recall@5 | Dense Recall@5 | Hybrid Recall@5 | Verdict macro-F1 |
 | --- | --- | --- | --- | --- |
-| Clean claim | Day 3 | Day 4 | Day 5 | Day 7 |
+| Clean claim | 0.306 | Day 4 | Day 5 | Day 7 |
 | Noisy post | Day 9 | Day 9 | Day 9 | Day 9 |
 | Rule-normalized | Day 11 | Day 11 | Day 11 | Day 11 |
 | LLM-normalized | Day 11 | Day 11 | Day 11 | Day 11 |
+
+### Baseline retrieval results
+
+Evaluated on the 1,061 Climate-FEVER claims that have gold evidence, searching all 5,240 passages.
+
+| Retriever | Recall@1 | Recall@5 | Recall@10 | Recall@20 | MRR |
+| --- | --- | --- | --- | --- | --- |
+| BM25 | 0.110 | 0.306 | 0.396 | 0.494 | 0.376 |
+
+How to read these numbers:
+
+- **Recall@k** is the fraction of a claim's gold evidence found in the top k results, averaged over claims.
+  **MRR** is the average of 1 / (rank of the first gold result).
+- Random retrieval would score about 0.001 Recall@5.
+- Recall@1 cannot exceed **0.521**, because many claims have several gold sentences and one result
+  can cover only one of them.
+- At least one gold sentence is in the top 5 for **50.2%** of claims.
+- Most misses are vocabulary mismatch. One gold sentence says "many species" where the claim says
+  "polar bears". Wikipedia writes "CO 2" (from a subscript) while claims write "CO2", so
+  word-based matching fails. Dense retrieval (Day 4) targets the first problem.
 
 ## How it works
 
@@ -51,6 +72,7 @@ benchmark. Results will appear in the table below as the project progresses.
 | `claimlens/normalize.py` | Rule-based cleanup of noisy social media text |
 | `claimlens/retrieve.py` | Corpus loading and BM25 retrieval |
 | `claimlens/data.py` | Climate-FEVER download, parsing, evidence corpus, and statistics |
+| `claimlens/evaluate.py` | Retrieval metrics (Recall@k, MRR) and the evaluation command |
 | `claimlens/__main__.py` | Command-line interface |
 | `data/sample_corpus.jsonl` | 12 short climate facts for a quick demo without downloads |
 
@@ -118,6 +140,14 @@ Print dataset statistics:
 ```bash
 python -m claimlens.data stats
 ```
+
+### Evaluate retrieval
+
+```bash
+python -m claimlens.evaluate --retriever bm25
+```
+
+This writes `results/retrieval_bm25.json` and takes about 15 seconds.
 
 ## Running tests
 
