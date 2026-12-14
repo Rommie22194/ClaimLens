@@ -27,3 +27,14 @@ class BM25Retriever:
         scores = self.index.get_scores(tokenize(query))
         ranked = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
         return [Hit(self.corpus[i], float(scores[i])) for i in ranked[:k] if scores[i] > 0]
+
+
+RETRIEVERS = ("bm25", "e5-small-v2", "minilm")
+
+
+def build_retriever(name: str, corpus: list[Evidence]):
+    if name == "bm25":
+        return BM25Retriever(corpus)
+    from claimlens.dense import DenseRetriever
+
+    return DenseRetriever(corpus, model=name)

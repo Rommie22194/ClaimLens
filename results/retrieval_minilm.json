@@ -1,0 +1,12 @@
+{
+  "retriever": "minilm",
+  "input": "clean",
+  "dataset": "climate-fever",
+  "claims": 1061,
+  "depth": 100,
+  "recall@1": 0.1205,
+  "recall@5": 0.3423,
+  "recall@10": 0.4613,
+  "recall@20": 0.5667,
+  "mrr": 0.422
+}

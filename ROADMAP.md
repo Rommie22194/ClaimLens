@@ -20,7 +20,7 @@ in an interview.
 | 1 ✅ | Dec 14 | Project scaffold, data schema, rule-based normalizer, BM25 retriever on a sample corpus, tests | `pytest` passes and `python -m claimlens search "..."` returns evidence |
 | 2 ✅ | Dec 15 | Load Climate-FEVER (1,535 real-world claims) from the authors' GitHub release, build the evidence corpus, print dataset statistics | `python -m claimlens.data stats` prints label counts |
 | 3 ✅ | Dec 16 | Retrieval evaluation: Recall@k and MRR. Record BM25 baseline | `results/retrieval_bm25.json` exists |
-| 4 | Dec 17 | Dense retriever (`intfloat/e5-small-v2` or `all-MiniLM-L6-v2`) with FAISS | Dense numbers in `results/` |
+| 4 ✅ | Dec 17 | Dense retriever (`intfloat/e5-small-v2` and `all-MiniLM-L6-v2`). Exact NumPy search instead of FAISS: 5,240 passages need no index | Dense numbers in `results/` |
 | 5 | Dec 18 | Hybrid retrieval (Reciprocal Rank Fusion) and a cross-encoder reranker | One table comparing BM25, dense, hybrid, hybrid+rerank |
 | 6 | Dec 19 | LLM verdict step: SUPPORTS / REFUTES / NOT_ENOUGH_INFO with cited evidence IDs. Pluggable backend (local small model or API) | `python -m claimlens check "..."` prints a verdict and citations |
 | 7 | Dec 20 | End-to-end evaluation: accuracy and macro-F1. Buffer day for catching up | `results/e2e_clean.json` exists |

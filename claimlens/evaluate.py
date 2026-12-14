@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from claimlens.data import load_climate_fever
-from claimlens.retrieve import BM25Retriever
+from claimlens.retrieve import RETRIEVERS, build_retriever
 from claimlens.schema import Claim
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
@@ -35,11 +35,11 @@ def evaluate_retrieval(search, claims: list[Claim], ks=KS, depth: int = DEPTH) -
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="claimlens.evaluate", description="Evaluate retrieval on Climate-FEVER.")
-    parser.add_argument("--retriever", choices=["bm25"], default="bm25")
+    parser.add_argument("--retriever", choices=RETRIEVERS, default="bm25")
     args = parser.parse_args()
 
     claims, corpus = load_climate_fever()
-    retriever = BM25Retriever(corpus)
+    retriever = build_retriever(args.retriever, corpus)
     metrics = evaluate_retrieval(lambda q, k: [h.evidence.id for h in retriever.search(q, k)], claims)
     result = {"retriever": args.retriever, "input": "clean", "dataset": "climate-fever"} | metrics
 

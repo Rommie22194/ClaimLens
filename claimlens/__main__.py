@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 
 from claimlens.normalize import normalize_post
-from claimlens.retrieve import BM25Retriever, load_corpus
+from claimlens.retrieve import RETRIEVERS, build_retriever, load_corpus
 
 DEFAULT_CORPUS = Path(__file__).resolve().parent.parent / "data" / "sample_corpus.jsonl"
 
@@ -16,11 +16,12 @@ def main() -> None:
     search.add_argument("-k", type=int, default=3, help="Number of evidence passages.")
     search.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
     search.add_argument("--raw", action="store_true", help="Skip post normalization.")
+    search.add_argument("--retriever", choices=RETRIEVERS, default="bm25")
 
     args = parser.parse_args()
     query = args.post if args.raw else normalize_post(args.post)
     print(f"Query: {query}\n")
-    hits = BM25Retriever(load_corpus(args.corpus)).search(query, k=args.k)
+    hits = build_retriever(args.retriever, load_corpus(args.corpus)).search(query, k=args.k)
     if not hits:
         print("No evidence found.")
     for rank, hit in enumerate(hits, 1):
