@@ -28,3 +28,21 @@ class Claim:
     text: str
     label: Verdict | None = None
     evidence_ids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Judgment:
+    """NLI probabilities for one retrieved passage (premise) against the claim (hypothesis)."""
+
+    hit: Hit
+    entailment: float
+    contradiction: float
+    neutral: float
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    query: str
+    verdict: Verdict
+    citations: tuple[Evidence, ...]
+    judgments: tuple[Judgment, ...]

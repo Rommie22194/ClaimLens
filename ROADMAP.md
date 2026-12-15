@@ -22,8 +22,8 @@ in an interview.
 | 3 ✅ | Dec 16 | Retrieval evaluation: Recall@k and MRR. Record BM25 baseline | `results/retrieval_bm25.json` exists |
 | 4 ✅ | Dec 17 | Dense retriever (`intfloat/e5-small-v2` and `all-MiniLM-L6-v2`). Exact NumPy search instead of FAISS: 5,240 passages need no index | Dense numbers in `results/` |
 | 5 ✅ | Dec 18 | Seeded dev/test split of the claims (about 30% dev for tuning, 70% held-out test for every reported number; Climate-FEVER ships no official split), and re-run the Day 3 and 4 baselines on test. Then hybrid retrieval (Reciprocal Rank Fusion) and a cross-encoder reranker, tuned on dev only | Same seed gives the same split, covered by a test. One test-set table comparing BM25, dense, hybrid, hybrid+rerank |
-| 6 | Dec 19 | NLI verdict step: a pretrained DeBERTa NLI cross-encoder (`cross-encoder/nli-deberta-v3-small`, no fine-tuning) scores each retrieved sentence against the claim, and a rule combines them into SUPPORTS / REFUTES / NOT_ENOUGH_INFO with cited evidence IDs. No LLM | `python -m claimlens check "..."` prints a verdict and citations |
-| 7 | Dec 20 | End-to-end evaluation: accuracy and macro-F1, each with a 95% bootstrap confidence interval, against a majority-class baseline and a claim-only TF-IDF + logistic regression baseline. Buffer day for catching up | `results/e2e_clean.json` exists |
+| 6 ✅ | Dec 19 | NLI verdict step: a pretrained DeBERTa NLI cross-encoder (`cross-encoder/nli-deberta-v3-small`, no fine-tuning) scores each retrieved sentence against the claim, and a rule combines them into SUPPORTS / REFUTES / NOT_ENOUGH_INFO with cited evidence IDs. No LLM | `python -m claimlens check "..."` prints a verdict and citations |
+| 7 | Dec 20 | Tune the NLI threshold and combination rule on dev (zero-shot NLI over-predicts REFUTES: 0.30 accuracy on 60 dev claims). Then end-to-end evaluation on test: accuracy and macro-F1, each with a 95% bootstrap confidence interval, against a majority-class baseline and a claim-only TF-IDF + logistic regression baseline. Buffer day for catching up | `results/e2e_clean.json` exists |
 
 ## Week 2: The experiment (Day 8 to 14)
 

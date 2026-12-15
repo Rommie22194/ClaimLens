@@ -8,8 +8,9 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 5 of 20. Post normalization, BM25, dense, hybrid and reranked retrieval, the
-> Climate-FEVER data pipeline with a fixed dev/test split, and retrieval evaluation work today.
+> **Status:** Day 6 of 20. Post normalization, hybrid and reranked retrieval, an NLI verdict step
+> with citations, the Climate-FEVER data pipeline with a fixed dev/test split, and retrieval
+> evaluation work today. Verdict accuracy is not tuned or measured on test yet (Day 7).
 > Progress is tracked day by day in [ROADMAP.md](ROADMAP.md).
 
 ## Research question
@@ -79,7 +80,7 @@ How to read these numbers:
  [2] Retrieve       BM25 + dense embeddings, fused by rank, then a cross-encoder reranks the top 50
         |
         v
- [3] Verify         DeBERTa NLI judges each evidence sentence; a rule outputs the verdict with citations (Day 6)
+ [3] Verify         DeBERTa NLI judges each of the top 5 sentences; a rule outputs the verdict with citations
         |
         v
  verdict + evidence IDs
@@ -93,6 +94,7 @@ How to read these numbers:
 | `claimlens/dense.py` | Dense retrieval with sentence embeddings, cached in `data/cache/` |
 | `claimlens/rerank.py` | Cross-encoder reranking of the top retrieved passages |
 | `claimlens/data.py` | Pinned Climate-FEVER download with checksum, parsing, evidence corpus, dev/test split, statistics |
+| `claimlens/verify.py` | NLI verdict step: per-passage entail / contradict / neutral, combined into a verdict with citations |
 | `claimlens/evaluate.py` | Retrieval metrics (Recall@k, MRR) and the evaluation command |
 | `claimlens/tune.py` | Tunes hybrid and reranker settings on the dev split |
 | `claimlens/__main__.py` | Command-line interface |
@@ -141,6 +143,49 @@ Options:
 | `--corpus PATH` | Use your own corpus (JSON Lines with `id`, `title`, `text`) |
 | `--raw` | Search with the post as-is, without normalization (useful for comparison) |
 | `--retriever NAME` | `bm25` (default), `e5-small-v2`, `minilm`, `hybrid`, or `hybrid+rerank` |
+
+Check a post: retrieve evidence, judge it with an NLI model, and return a verdict with citations:
+
+```bash
+python -m claimlens check "lol volcanoes emit WAY more CO2 than humans 🌋 #ClimateScam https://t.co/x"
+```
+
+Output (passage text omitted):
+
+```
+Claim:   lol volcanoes emit WAY more CO2 than humans Climate Scam
+Verdict: REFUTES
+
+Evidence read (E = entails, C = contradicts, N = neutral):
+ * ev006  E 0.01  C 0.87  N 0.12
+ * ev007  E 0.00  C 0.95  N 0.05
+ * ev001  E 0.00  C 0.99  N 0.01
+ * ev011  E 0.00  C 0.97  N 0.03
+   ev002  E 0.00  C 0.02  N 0.98
+
+* = cited as the reason for the verdict
+```
+
+`check` uses `hybrid+rerank` by default and accepts the same `--corpus`, `--raw`, `--retriever` and
+`-k` flags as `search`. The example also shows a current weakness: the NLI model calls ev011
+(about methane) a contradiction, although it says nothing about volcanoes.
+
+### How the verdict is decided
+
+`cross-encoder/nli-deberta-v3-small`, used as released with no fine-tuning, reads each of the top 5
+passages (premise) against the claim (hypothesis) and outputs probabilities for entailment,
+contradiction and neutral. The label order is read from the model config, not assumed. The
+strongest entailment and the strongest contradiction compete: if neither reaches 0.5 the verdict is
+`NOT_ENOUGH_INFO`; otherwise the stronger one wins, and every passage above 0.5 for the winning
+label is cited.
+
+Two findings so far:
+
+- **The premise is the sentence alone.** Retrieval prepends the article title, but doing the same
+  for NLI turned the correct volcano contradiction (0.87) into neutral (0.02).
+- **Zero-shot NLI is biased toward REFUTES.** On a quick check of 60 dev claims it answered REFUTES
+  31 times and reached 0.30 accuracy, below the 0.43 of always answering SUPPORTS. The threshold and
+  the rule are tuned on dev on Day 7, and only then measured on test.
 
 ### Use the real Climate-FEVER corpus
 
