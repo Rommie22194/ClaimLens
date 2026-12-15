@@ -23,7 +23,7 @@ in an interview.
 | 4 ✅ | Dec 17 | Dense retriever (`intfloat/e5-small-v2` and `all-MiniLM-L6-v2`). Exact NumPy search instead of FAISS: 5,240 passages need no index | Dense numbers in `results/` |
 | 5 | Dec 18 | Hybrid retrieval (Reciprocal Rank Fusion) and a cross-encoder reranker | One table comparing BM25, dense, hybrid, hybrid+rerank |
 | 6 | Dec 19 | NLI verdict step: a pretrained DeBERTa NLI cross-encoder (`cross-encoder/nli-deberta-v3-small`, no fine-tuning) scores each retrieved sentence against the claim, and a rule combines them into SUPPORTS / REFUTES / NOT_ENOUGH_INFO with cited evidence IDs. No LLM | `python -m claimlens check "..."` prints a verdict and citations |
-| 7 | Dec 20 | End-to-end evaluation: accuracy and macro-F1 against a majority-class baseline and a claim-only TF-IDF + logistic regression baseline. Buffer day for catching up | `results/e2e_clean.json` exists |
+| 7 | Dec 20 | End-to-end evaluation: accuracy and macro-F1, each with a 95% bootstrap confidence interval, against a majority-class baseline and a claim-only TF-IDF + logistic regression baseline. Buffer day for catching up | `results/e2e_clean.json` exists |
 
 ## Week 2: The experiment (Day 8 to 14)
 
@@ -32,9 +32,9 @@ in an interview.
 | 8 | Dec 21 | Seeded noise generator that turns a clean claim into a tweet-like post | Same seed gives the same output, covered by a test |
 | 9 | Dec 22 | Run the pipeline on noisy claims and measure the drop | `results/e2e_noisy.json` exists |
 | 10 | Dec 23 | LLM-based claim rewriting ("extract the factual claim from this post") | Rewriter has its own test with a fixed example |
-| 11 | Dec 24 | Ablation table: {clean, noisy, rule-normalized, LLM-normalized} x {BM25, dense, hybrid} | `results/ablation.md` |
+| 11 | Dec 24 | Ablation table: {clean, noisy, rule-normalized, LLM-normalized} x {BM25, dense, hybrid}, every cell with a 95% bootstrap confidence interval, so differences can be called significant or not | `results/ablation.md` |
 | 12 | Dec 25 | Error analysis: label 50 failures by cause | `docs/error_analysis.md` |
-| 13 | Dec 26 | Test on real tweets from the CheckThat! Lab dataset (optional, if time allows) | Small table of results on real posts |
+| 13 | Dec 26 | Health-domain transfer: run the pipeline on real COVID-19 tweets with verdict labels (dataset chosen and checked on Day 12, e.g. from the CheckThat! Lab). Tests both real noise and a second domain | Small table of results on real health posts |
 | 14 | Dec 27 | Buffer: refactor, raise test coverage, fix anything late | CI-ready test suite |
 
 ## Week 3: Product and application (Day 15 to 20)
@@ -46,9 +46,10 @@ in an interview.
 | 17 | Dec 30 | Final README: architecture diagram, results table, screenshots | README reads well for a stranger |
 | 18 | Dec 31 | Technical report (4 pages, ACL style): motivation, method, results, limitations | `docs/report.pdf` |
 | 19 | Jan 1 | Demo GIF, clean up, tag `v1.0` | Release `v1.0` on GitHub |
-| 20 | Jan 2 | Application package: research statement that links this project to the target NAIST lab | Statement draft and final repo link |
+| 20 | Jan 2 | Application package: research statement that links this project to the NAIST Social Computing Laboratory (fake news and rumor detection, health surveillance on social media) | Statement draft and final repo link |
 
 ## If you fall behind
 
-Cut in this order: Day 13 (real tweets), then the reranker on Day 5, then the Streamlit demo.
+Cut in this order: the reranker on Day 5, then the Streamlit demo.
 Never cut Day 11 (the ablation table). It is the core result of the project.
+Never cut Day 13 (real COVID-19 tweets). It shows the result holds on real posts and in the health domain.
