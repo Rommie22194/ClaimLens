@@ -69,7 +69,7 @@ How to read these numbers:
  [2] Retrieve       BM25 or dense embeddings (now)  ->  hybrid + reranker (Day 5)
         |
         v
- [3] Verify         LLM reads the top evidence and outputs a verdict with citations (Day 6)
+ [3] Verify         DeBERTa NLI judges each evidence sentence; a rule outputs the verdict with citations (Day 6)
         |
         v
  verdict + evidence IDs
