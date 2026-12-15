@@ -1,0 +1,13 @@
+{
+  "retriever": "hybrid",
+  "input": "clean",
+  "dataset": "climate-fever",
+  "split": "test",
+  "claims": 743,
+  "depth": 100,
+  "recall@1": 0.1467,
+  "recall@5": 0.3947,
+  "recall@10": 0.5225,
+  "recall@20": 0.6157,
+  "mrr": 0.4586
+}

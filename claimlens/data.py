@@ -1,5 +1,7 @@
 import argparse
+import hashlib
 import json
+import random
 import statistics
 import urllib.request
 from collections import Counter
@@ -8,9 +10,15 @@ from pathlib import Path
 
 from claimlens.schema import Claim, Evidence, Verdict
 
+# Pinned to a commit so the data cannot change under us; the checksum is verified on every load.
+CLIMATE_FEVER_COMMIT = "03de61617b10a5c1935f8e08bb0e8ac1ee775356"
 CLIMATE_FEVER_URL = (
-    "https://raw.githubusercontent.com/tdiggelm/climate-fever-dataset/main/dataset/climate-fever.jsonl"
+    f"https://raw.githubusercontent.com/tdiggelm/climate-fever-dataset/{CLIMATE_FEVER_COMMIT}"
+    "/dataset/climate-fever.jsonl"
 )
+CLIMATE_FEVER_SHA256 = "8a4b9032d861be482ffb49dddfd283ffa6089e654f1e968040011882c5eb6e0b"
+SPLIT_SEED = 13
+DEV_FRACTION = 0.3
 RAW_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
 RAW_PATH = RAW_DIR / "climate-fever.jsonl"
 CORPUS_PATH = RAW_DIR / "climate-fever-corpus.jsonl"
@@ -20,6 +28,9 @@ def download(path: Path = RAW_PATH) -> Path:
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         urllib.request.urlretrieve(CLIMATE_FEVER_URL, path)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != CLIMATE_FEVER_SHA256:
+        raise ValueError(f"{path} has SHA-256 {digest}, expected {CLIMATE_FEVER_SHA256}. Delete it and rerun.")
     return path
 
 
@@ -45,6 +56,28 @@ def parse_climate_fever(lines) -> tuple[list[Claim], list[Evidence]]:
 def load_climate_fever(path: Path = RAW_PATH) -> tuple[list[Claim], list[Evidence]]:
     with open(download(path), encoding="utf-8") as f:
         return parse_climate_fever(f)
+
+
+def split_claims(
+    claims: list[Claim], dev_fraction: float = DEV_FRACTION, seed: int = SPLIT_SEED
+) -> tuple[list[Claim], list[Claim]]:
+    """Split claims into (dev, test), stratified by label. The result does not depend on input order."""
+    rng = random.Random(seed)
+    dev, test = [], []
+    for label in sorted({c.label for c in claims}, key=lambda v: v.value):
+        group = sorted((c for c in claims if c.label == label), key=lambda c: c.id)
+        rng.shuffle(group)
+        cut = round(len(group) * dev_fraction)
+        dev += group[:cut]
+        test += group[cut:]
+    return dev, test
+
+
+def select_split(claims: list[Claim], split: str) -> list[Claim]:
+    if split == "all":
+        return claims
+    dev, test = split_claims(claims)
+    return {"dev": dev, "test": test}[split]
 
 
 def write_corpus(corpus: list[Evidence], path: Path = CORPUS_PATH) -> None:

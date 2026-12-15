@@ -30,7 +30,7 @@ class DenseRetriever:
     def _load_or_encode(self, passages: list[str], model: str, cache_dir: Path | None) -> np.ndarray:
         if cache_dir is None:
             return self._encode(passages)
-        key = hashlib.sha1("\n".join(e.id for e in self.corpus).encode()).hexdigest()[:12]
+        key = hashlib.sha1("\n".join(passages).encode()).hexdigest()[:12]
         path = cache_dir / f"{model}-{key}.npy"
         if path.exists():
             return np.load(path)

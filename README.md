@@ -8,8 +8,8 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 4 of 20. Post normalization, BM25 and dense retrieval, the Climate-FEVER data
-> pipeline, and retrieval evaluation work today.
+> **Status:** Day 5 of 20. Post normalization, BM25, dense, hybrid and reranked retrieval, the
+> Climate-FEVER data pipeline with a fixed dev/test split, and retrieval evaluation work today.
 > Progress is tracked day by day in [ROADMAP.md](ROADMAP.md).
 
 ## Research question
@@ -18,44 +18,54 @@ evidence it used, so every answer can be traced back to a source.
 > loss does claim normalization recover?
 
 The experiment compares four input conditions (clean claim, noisy post, rule-normalized post,
-LLM-normalized post) across three retrievers (BM25, dense, hybrid) on the Climate-FEVER
+model-normalized post) across three retrievers (BM25, dense, hybrid) on the Climate-FEVER
 benchmark. Results will appear in the table below as the project progresses.
+
+Climate is the case-study domain because Climate-FEVER provides real-world claims with
+annotated evidence. Nothing in the pipeline is specific to climate: a different evidence corpus
+gives a fact-checker for a different domain. Day 13 tests this on real COVID-19 tweets.
 
 | Input | BM25 Recall@5 | Dense Recall@5 | Hybrid Recall@5 | Verdict macro-F1 |
 | --- | --- | --- | --- | --- |
-| Clean claim | 0.306 | 0.358 | Day 5 | Day 7 |
+| Clean claim | 0.305 | 0.362 | 0.448 | Day 7 |
 | Noisy post | Day 9 | Day 9 | Day 9 | Day 9 |
 | Rule-normalized | Day 11 | Day 11 | Day 11 | Day 11 |
-| LLM-normalized | Day 11 | Day 11 | Day 11 | Day 11 |
+| Model-normalized | Day 11 | Day 11 | Day 11 | Day 11 |
 
 ### Retrieval results on clean claims
 
-Evaluated on the 1,061 Climate-FEVER claims that have gold evidence, searching all 5,240 passages.
+All numbers are on the **held-out test split**: 743 claims with gold evidence, searching all 5,240
+passages. Every setting was tuned on the separate dev split only (see [Data](#data)).
 
 | Retriever | Recall@1 | Recall@5 | Recall@10 | Recall@20 | MRR |
 | --- | --- | --- | --- | --- | --- |
-| BM25 | 0.110 | 0.306 | 0.396 | 0.494 | 0.376 |
-| Dense: all-MiniLM-L6-v2 | 0.121 | 0.342 | 0.461 | 0.567 | 0.422 |
-| Dense: e5-small-v2 | **0.127** | **0.358** | **0.464** | **0.571** | 0.418 |
+| BM25 | 0.108 | 0.305 | 0.394 | 0.490 | 0.373 |
+| Dense: all-MiniLM-L6-v2 | 0.121 | 0.346 | 0.458 | 0.565 | 0.426 |
+| Dense: e5-small-v2 | 0.126 | 0.362 | 0.465 | 0.572 | 0.411 |
+| Hybrid: BM25 + e5, Reciprocal Rank Fusion | 0.147 | 0.395 | 0.523 | 0.616 | 0.459 |
+| Hybrid + cross-encoder reranker | **0.149** | **0.448** | **0.585** | **0.693** | **0.492** |
 
 How to read these numbers:
 
 - **Recall@k** is the fraction of a claim's gold evidence found in the top k results, averaged over claims.
   **MRR** is the average of 1 / (rank of the first gold result).
+- Recall@5 matters most, because the verdict step reads the top 5 passages.
 - Random retrieval would score about 0.001 Recall@5.
 - Recall@1 cannot exceed **0.521**, because many claims have several gold sentences and one result
   can cover only one of them.
-- At least one gold sentence is in the top 5 for **50.2%** of claims.
-- Most misses are vocabulary mismatch. One gold sentence says "many species" where the claim says
-  "polar bears". Wikipedia writes "CO 2" (from a subscript) while claims write "CO2", so
-  word-based matching fails.
-- Dense retrieval fixes much of the first problem. For "Global warming is driving polar bears toward
-  extinction", e5 finds the gold sentence about habitat destruction, which BM25 misses.
-  The "CO2" case is still missed.
-- **BM25 and dense retrieval succeed on different claims.** Counting claims with at least one gold
-  sentence in the top 5: both succeed on 417, only BM25 on 116, only e5 on 183, neither on 345.
-  Picking the better retriever per claim would reach 0.675, against 0.566 for e5 alone. This gap is
-  the motivation for hybrid retrieval (Day 5).
+- Most BM25 misses are vocabulary mismatch. One gold sentence says "many species" where the claim
+  says "polar bears". Wikipedia writes "CO 2" (from a subscript) while claims write "CO2", so
+  word-based matching fails. Dense retrieval fixes the first case but not the second.
+- **BM25 and dense retrieval succeed on different claims.** Counting test claims with at least one
+  gold sentence in the top 5: both succeed on 284, only BM25 on 82, only e5 on 130, neither on 247.
+  Picking the better of the two per claim would reach 66.8%, against 55.7% for e5 alone.
+- Hybrid retrieval fuses the two rankings with **Reciprocal Rank Fusion**: each passage scores
+  1 / (k + rank) from each retriever, so BM25 and cosine scores never have to share a scale.
+  k = 10 was best on dev (`results/tuning_dev.json`).
+- The **cross-encoder reranker** (`cross-encoder/ms-marco-MiniLM-L-6-v2`) reads the claim and each of
+  the top 50 fused passages together and reorders them. It finds gold evidence in the top 5 for
+  **66.8%** of test claims, matching the per-claim oracle above, and adds 0.053 Recall@5 over the
+  hybrid alone. Differences have no confidence intervals yet; those come on Day 7.
 
 ## How it works
 
@@ -66,7 +76,7 @@ How to read these numbers:
  [1] Normalize      remove URLs, @mentions, emojis; split #CamelCaseHashtags; expand slang
         |
         v
- [2] Retrieve       BM25 or dense embeddings (now)  ->  hybrid + reranker (Day 5)
+ [2] Retrieve       BM25 + dense embeddings, fused by rank, then a cross-encoder reranks the top 50
         |
         v
  [3] Verify         DeBERTa NLI judges each evidence sentence; a rule outputs the verdict with citations (Day 6)
@@ -79,10 +89,12 @@ How to read these numbers:
 | --- | --- |
 | `claimlens/schema.py` | Core data types: `Claim`, `Evidence`, `Hit`, `Verdict` |
 | `claimlens/normalize.py` | Rule-based cleanup of noisy social media text |
-| `claimlens/retrieve.py` | Corpus loading, BM25 retrieval, and retriever selection |
+| `claimlens/retrieve.py` | Corpus loading, BM25 retrieval, hybrid fusion (RRF), and retriever selection |
 | `claimlens/dense.py` | Dense retrieval with sentence embeddings, cached in `data/cache/` |
-| `claimlens/data.py` | Climate-FEVER download, parsing, evidence corpus, and statistics |
+| `claimlens/rerank.py` | Cross-encoder reranking of the top retrieved passages |
+| `claimlens/data.py` | Pinned Climate-FEVER download with checksum, parsing, evidence corpus, dev/test split, statistics |
 | `claimlens/evaluate.py` | Retrieval metrics (Recall@k, MRR) and the evaluation command |
+| `claimlens/tune.py` | Tunes hybrid and reranker settings on the dev split |
 | `claimlens/__main__.py` | Command-line interface |
 | `data/sample_corpus.jsonl` | 12 short climate facts for a quick demo without downloads |
 
@@ -91,8 +103,8 @@ How to read these numbers:
 Requires Python 3.10 or newer.
 
 ```bash
-git clone https://github.com/<your-username>/claimlens.git
-cd claimlens
+git clone https://github.com/Rommie22194/ClaimLens.git
+cd ClaimLens
 python -m venv .venv
 # Windows
 .venv\Scripts\activate
@@ -128,7 +140,7 @@ Options:
 | `-k N` | Number of evidence passages to return (default 3) |
 | `--corpus PATH` | Use your own corpus (JSON Lines with `id`, `title`, `text`) |
 | `--raw` | Search with the post as-is, without normalization (useful for comparison) |
-| `--retriever NAME` | `bm25` (default), `e5-small-v2`, or `minilm` |
+| `--retriever NAME` | `bm25` (default), `e5-small-v2`, `minilm`, `hybrid`, or `hybrid+rerank` |
 
 ### Use the real Climate-FEVER corpus
 
@@ -157,12 +169,19 @@ python -m claimlens.data stats
 ```bash
 python -m claimlens.evaluate --retriever bm25
 python -m claimlens.evaluate --retriever e5-small-v2
-python -m claimlens.evaluate --retriever minilm
+python -m claimlens.evaluate --retriever hybrid+rerank
 ```
 
-Each run writes `results/retrieval_<retriever>.json`. BM25 takes about 15 seconds. A dense model
+Each run scores the held-out test split and writes `results/retrieval_<retriever>_test.json`.
+Add `--split dev` to score the dev split instead. BM25 takes about 15 seconds. A dense model
 downloads once from Hugging Face and needs about 1.5 minutes on CPU to embed the corpus the first
-time. Later runs reuse the cached embeddings and finish in about 30 seconds.
+time; later runs reuse the cached embeddings. The reranker adds a few minutes on CPU.
+
+To repeat the tuning (dev split only, about 8 minutes on CPU):
+
+```bash
+python -m claimlens.tune
+```
 
 ## Running tests
 
@@ -184,8 +203,15 @@ python -m pytest -q
 | Claims with gold evidence | 1,061 (used for retrieval evaluation) |
 | Evidence corpus | 5,240 unique sentences from 1,344 Wikipedia articles |
 | Median length | 19 words per claim, 25 words per evidence sentence |
+| Dev / test split | 460 / 1,075 claims (318 / 743 with gold evidence), stratified by label, seed 13 |
 
 A sentence counts as **gold evidence** for a claim when annotators labeled it SUPPORTS or REFUTES.
+
+**Reproducibility.** The download is pinned to commit `03de616` of the dataset repository, and its
+SHA-256 checksum is checked on every load. Climate-FEVER ships no official split, so ClaimLens
+splits the claims once with a fixed seed: 30% dev for tuning, 70% test for every reported number.
+Dense embeddings are cached under a key that hashes the passage text, so a changed corpus is
+re-embedded.
 
 ## Roadmap
 

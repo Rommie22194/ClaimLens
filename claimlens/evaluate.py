@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 
-from claimlens.data import load_climate_fever
+from claimlens.data import load_climate_fever, select_split
 from claimlens.retrieve import RETRIEVERS, build_retriever
 from claimlens.schema import Claim
 
@@ -36,15 +36,18 @@ def evaluate_retrieval(search, claims: list[Claim], ks=KS, depth: int = DEPTH) -
 def main() -> None:
     parser = argparse.ArgumentParser(prog="claimlens.evaluate", description="Evaluate retrieval on Climate-FEVER.")
     parser.add_argument("--retriever", choices=RETRIEVERS, default="bm25")
+    parser.add_argument("--split", choices=["test", "dev", "all"], default="test",
+                        help="Report on test. Tune on dev only.")
     args = parser.parse_args()
 
     claims, corpus = load_climate_fever()
+    claims = select_split(claims, args.split)
     retriever = build_retriever(args.retriever, corpus)
     metrics = evaluate_retrieval(lambda q, k: [h.evidence.id for h in retriever.search(q, k)], claims)
-    result = {"retriever": args.retriever, "input": "clean", "dataset": "climate-fever"} | metrics
+    result = {"retriever": args.retriever, "input": "clean", "dataset": "climate-fever", "split": args.split} | metrics
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    out = RESULTS_DIR / f"retrieval_{args.retriever}.json"
+    out = RESULTS_DIR / f"retrieval_{args.retriever}_{args.split}.json"
     out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
     print(f"Saved to {out}")

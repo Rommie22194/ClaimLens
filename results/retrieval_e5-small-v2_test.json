@@ -1,0 +1,13 @@
+{
+  "retriever": "e5-small-v2",
+  "input": "clean",
+  "dataset": "climate-fever",
+  "split": "test",
+  "claims": 743,
+  "depth": 100,
+  "recall@1": 0.1257,
+  "recall@5": 0.3623,
+  "recall@10": 0.4654,
+  "recall@20": 0.5715,
+  "mrr": 0.4113
+}

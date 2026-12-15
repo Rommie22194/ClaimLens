@@ -1,0 +1,88 @@
+{
+  "split": "dev",
+  "metric": "recall@5",
+  "best_rrf_k": 10,
+  "best_rerank_depth": 50,
+  "runs": [
+    {
+      "retriever": "hybrid",
+      "rrf_k": 10,
+      "claims": 318,
+      "depth": 100,
+      "recall@1": 0.1477,
+      "recall@5": 0.4034,
+      "recall@10": 0.5388,
+      "recall@20": 0.6282,
+      "mrr": 0.479
+    },
+    {
+      "retriever": "hybrid",
+      "rrf_k": 30,
+      "claims": 318,
+      "depth": 100,
+      "recall@1": 0.1489,
+      "recall@5": 0.3972,
+      "recall@10": 0.5365,
+      "recall@20": 0.6432,
+      "mrr": 0.4791
+    },
+    {
+      "retriever": "hybrid",
+      "rrf_k": 60,
+      "claims": 318,
+      "depth": 100,
+      "recall@1": 0.1495,
+      "recall@5": 0.3854,
+      "recall@10": 0.5254,
+      "recall@20": 0.6438,
+      "mrr": 0.4772
+    },
+    {
+      "retriever": "hybrid",
+      "rrf_k": 100,
+      "claims": 318,
+      "depth": 100,
+      "recall@1": 0.1495,
+      "recall@5": 0.381,
+      "recall@10": 0.523,
+      "recall@20": 0.6368,
+      "mrr": 0.4765
+    },
+    {
+      "retriever": "hybrid+rerank",
+      "rrf_k": 10,
+      "rerank_depth": 20,
+      "claims": 318,
+      "depth": 100,
+      "recall@1": 0.1515,
+      "recall@5": 0.4316,
+      "recall@10": 0.5621,
+      "recall@20": 0.6282,
+      "mrr": 0.4815
+    },
+    {
+      "retriever": "hybrid+rerank",
+      "rrf_k": 10,
+      "rerank_depth": 50,
+      "claims": 318,
+      "depth": 100,
+      "recall@1": 0.1506,
+      "recall@5": 0.437,
+      "recall@10": 0.5793,
+      "recall@20": 0.6919,
+      "mrr": 0.4833
+    },
+    {
+      "retriever": "hybrid+rerank",
+      "rrf_k": 10,
+      "rerank_depth": 100,
+      "claims": 318,
+      "depth": 100,
+      "recall@1": 0.1504,
+      "recall@5": 0.4211,
+      "recall@10": 0.5705,
+      "recall@20": 0.7042,
+      "mrr": 0.4792
+    }
+  ]
+}
