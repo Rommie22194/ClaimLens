@@ -13,7 +13,7 @@ Each commit message starts with the day number, e.g. `day03: add Recall@k evalua
 This question is small enough for 20 days, gives a clear results table, and is easy to explain
 in an interview.
 
-## Week 1: Baseline RAG pipeline (Day 1 to 7)
+## Week 1: Baseline retrieve-then-verify pipeline (Day 1 to 7)
 
 | Day | Date | Task | Done when |
 | --- | --- | --- | --- |

@@ -8,7 +8,7 @@ DEFAULT_CORPUS = Path(__file__).resolve().parent.parent / "data" / "sample_corpu
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="claimlens", description="Fact-check social media posts with RAG.")
+    parser = argparse.ArgumentParser(prog="claimlens", description="Fact-check social media posts against retrieved evidence.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     search = sub.add_parser("search", help="Retrieve evidence for a post.")

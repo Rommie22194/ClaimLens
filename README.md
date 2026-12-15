@@ -1,6 +1,6 @@
 # ClaimLens
 
-**Evidence-grounded fact-checking of social media posts with Retrieval-Augmented Generation (RAG).**
+**Retrieval-augmented fact-checking of social media posts, with every verdict grounded in cited evidence.**
 
 Social media posts are short, noisy, and full of hashtags, emojis, slang, and links.
 Misinformation spreads fast in this format, but most fact-checking systems are built and tested
