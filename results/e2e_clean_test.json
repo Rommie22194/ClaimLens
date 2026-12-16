@@ -1,0 +1,135 @@
+{
+  "split": "test",
+  "input": "clean",
+  "claims": 967,
+  "excluded_disputed": 108,
+  "retriever": "hybrid+rerank (rrf_k=10, rerank_depth=50)",
+  "top_k": 5,
+  "rule": {
+    "support": 0.02,
+    "refute": 0.995,
+    "top_m": 5
+  },
+  "systems": {
+    "majority_class": {
+      "accuracy": 0.4736,
+      "accuracy_ci95": [
+        0.4405,
+        0.5036
+      ],
+      "macro_f1": 0.2143,
+      "macro_f1_ci95": [
+        0.2039,
+        0.2233
+      ],
+      "predicted": {
+        "SUPPORTS": 967,
+        "REFUTES": 0,
+        "NOT_ENOUGH_INFO": 0
+      }
+    },
+    "claim_only_tfidf_logreg": {
+      "accuracy": 0.4778,
+      "accuracy_ci95": [
+        0.4488,
+        0.5098
+      ],
+      "macro_f1": 0.427,
+      "macro_f1_ci95": [
+        0.3943,
+        0.4611
+      ],
+      "predicted": {
+        "SUPPORTS": 575,
+        "REFUTES": 133,
+        "NOT_ENOUGH_INFO": 259
+      }
+    },
+    "nli_zero_shot_rule": {
+      "accuracy": 0.3868,
+      "accuracy_ci95": [
+        0.3588,
+        0.4178
+      ],
+      "macro_f1": 0.3836,
+      "macro_f1_ci95": [
+        0.3551,
+        0.4131
+      ],
+      "predicted": {
+        "SUPPORTS": 122,
+        "REFUTES": 488,
+        "NOT_ENOUGH_INFO": 357
+      }
+    },
+    "nli_tuned_rule": {
+      "accuracy": 0.4447,
+      "accuracy_ci95": [
+        0.4157,
+        0.4757
+      ],
+      "macro_f1": 0.4376,
+      "macro_f1_ci95": [
+        0.4063,
+        0.4704
+      ],
+      "predicted": {
+        "SUPPORTS": 247,
+        "REFUTES": 251,
+        "NOT_ENOUGH_INFO": 469
+      }
+    }
+  },
+  "macro_f1_differences": {
+    "nli_tuned_minus_claim_only": {
+      "diff": 0.0106,
+      "ci95": [
+        -0.0327,
+        0.054
+      ],
+      "significant": false
+    },
+    "nli_tuned_minus_zero_shot": {
+      "diff": 0.054,
+      "ci95": [
+        0.026,
+        0.082
+      ],
+      "significant": true
+    }
+  },
+  "nli_tuned_rule_confusion": {
+    "SUPPORTS": {
+      "SUPPORTS": 159,
+      "REFUTES": 75,
+      "NOT_ENOUGH_INFO": 224
+    },
+    "REFUTES": {
+      "SUPPORTS": 33,
+      "REFUTES": 85,
+      "NOT_ENOUGH_INFO": 59
+    },
+    "NOT_ENOUGH_INFO": {
+      "SUPPORTS": 55,
+      "REFUTES": 91,
+      "NOT_ENOUGH_INFO": 186
+    }
+  },
+  "nli_tuned_rule_disputed_as_nei": {
+    "accuracy": 0.4512,
+    "accuracy_ci95": [
+      0.4214,
+      0.4809
+    ],
+    "macro_f1": 0.4362,
+    "macro_f1_ci95": [
+      0.4041,
+      0.4659
+    ],
+    "predicted": {
+      "SUPPORTS": 273,
+      "REFUTES": 278,
+      "NOT_ENOUGH_INFO": 524
+    }
+  }
+}

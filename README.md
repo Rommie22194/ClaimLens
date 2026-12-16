@@ -8,9 +8,8 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 6 of 20. Post normalization, hybrid and reranked retrieval, an NLI verdict step
-> with citations, the Climate-FEVER data pipeline with a fixed dev/test split, and retrieval
-> evaluation work today. Verdict accuracy is not tuned or measured on test yet (Day 7).
+> **Status:** Day 7 of 20. The full pipeline (normalize, hybrid retrieval with reranking, NLI
+> verdict with citations) works and is evaluated end to end on a held-out test split.
 > Progress is tracked day by day in [ROADMAP.md](ROADMAP.md).
 
 ## Research question
@@ -28,7 +27,7 @@ gives a fact-checker for a different domain. Day 13 tests this on real COVID-19 
 
 | Input | BM25 Recall@5 | Dense Recall@5 | Hybrid Recall@5 | Verdict macro-F1 |
 | --- | --- | --- | --- | --- |
-| Clean claim | 0.305 | 0.362 | 0.448 | Day 7 |
+| Clean claim | 0.305 | 0.362 | 0.448 | 0.438 |
 | Noisy post | Day 9 | Day 9 | Day 9 | Day 9 |
 | Rule-normalized | Day 11 | Day 11 | Day 11 | Day 11 |
 | Model-normalized | Day 11 | Day 11 | Day 11 | Day 11 |
@@ -68,6 +67,37 @@ How to read these numbers:
   **66.8%** of test claims, matching the per-claim oracle above, and adds 0.053 Recall@5 over the
   hybrid alone. Differences have no confidence intervals yet; those come on Day 7.
 
+### Verdict results on clean claims
+
+Test split, 967 claims (the 108 `DISPUTED` claims are left out, because the system answers three
+labels). Brackets are 95% bootstrap confidence intervals over claims.
+
+| System | Accuracy | Macro-F1 |
+| --- | --- | --- |
+| Majority class (always `SUPPORTS`) | 0.474 [0.441, 0.504] | 0.214 [0.204, 0.223] |
+| Claim only: TF-IDF + logistic regression, no evidence | 0.478 [0.449, 0.510] | 0.427 [0.394, 0.461] |
+| Retrieval + NLI, zero-shot rule | 0.387 [0.359, 0.418] | 0.384 [0.355, 0.413] |
+| Retrieval + NLI, rule tuned on dev | 0.445 [0.416, 0.476] | **0.438** [0.406, 0.470] |
+
+What these numbers say:
+
+- **Macro-F1** averages the F1 of the three labels with equal weight. Accuracy alone rewards
+  ignoring the rare `REFUTES` label: always answering `SUPPORTS` gets 0.474 accuracy but 0.214 macro-F1.
+- **Tuning the rule on dev helps.** Paired bootstrap on test: +0.054 macro-F1 over the zero-shot
+  rule, 95% CI [0.026, 0.082].
+- **The evidence-based system does not yet beat the claim-only baseline.** The difference is +0.011,
+  95% CI [-0.033, 0.054], so it is not significant. A model that never reads evidence, trained on
+  only 414 dev claims, does as well. Claim wording alone carries much of the label, and the NLI step
+  is the weak link (see below).
+- The tuned rule is extreme: `SUPPORTS` if any top-5 passage has entailment above 0.02, `REFUTES`
+  only if contradiction reaches 0.995. Off-the-shelf NLI probabilities are poorly calibrated on
+  Climate-FEVER: Wikipedia sentences rarely strictly entail a claim, and contradiction fires on
+  loosely related sentences.
+- Counting `DISPUTED` as `NOT_ENOUGH_INFO` instead of leaving it out changes little: accuracy 0.451,
+  macro-F1 0.436 on all 1,075 test claims.
+- Retrieval is not the main bottleneck: 66.8% of test claims have gold evidence in the top 5, but
+  the verdict is right for only 44.5%.
+
 ## How it works
 
 ```
@@ -97,6 +127,7 @@ How to read these numbers:
 | `claimlens/verify.py` | NLI verdict step: per-passage entail / contradict / neutral, combined into a verdict with citations |
 | `claimlens/evaluate.py` | Retrieval metrics (Recall@k, MRR) and the evaluation command |
 | `claimlens/tune.py` | Tunes hybrid and reranker settings on the dev split |
+| `claimlens/e2e.py` | End-to-end verdict evaluation: tunes the rule on dev, reports test results with baselines and CIs |
 | `claimlens/__main__.py` | Command-line interface |
 | `data/sample_corpus.jsonl` | 12 short climate facts for a quick demo without downloads |
 
@@ -147,45 +178,51 @@ Options:
 Check a post: retrieve evidence, judge it with an NLI model, and return a verdict with citations:
 
 ```bash
-python -m claimlens check "lol volcanoes emit WAY more CO2 than humans 🌋 #ClimateScam https://t.co/x"
+python -m claimlens check "the great barrier reef had mass bleaching from marine heatwaves 😢"
 ```
 
-Output (passage text omitted):
+Output (passage text shortened):
 
 ```
-Claim:   lol volcanoes emit WAY more CO2 than humans Climate Scam
-Verdict: REFUTES
+Claim:   the great barrier reef had mass bleaching from marine heatwaves
+Verdict: SUPPORTS
 
 Evidence read (E = entails, C = contradicts, N = neutral):
- * ev006  E 0.01  C 0.87  N 0.12
- * ev007  E 0.00  C 0.95  N 0.05
- * ev001  E 0.00  C 0.99  N 0.01
- * ev011  E 0.00  C 0.97  N 0.03
-   ev002  E 0.00  C 0.02  N 0.98
+ * ev009  E 1.00  C 0.00  N 0.00
+     Marine heatwaves caused mass coral bleaching on the Great Barrier Reef in 2016, 2017, ...
+   ev003  E 0.00  C 0.01  N 0.99
+   ...
 
 * = cited as the reason for the verdict
 ```
 
 `check` uses `hybrid+rerank` by default and accepts the same `--corpus`, `--raw`, `--retriever` and
-`-k` flags as `search`. The example also shows a current weakness: the NLI model calls ev011
-(about methane) a contradiction, although it says nothing about volcanoes.
+`-k` flags as `search`.
 
 ### How the verdict is decided
 
 `cross-encoder/nli-deberta-v3-small`, used as released with no fine-tuning, reads each of the top 5
 passages (premise) against the claim (hypothesis) and outputs probabilities for entailment,
-contradiction and neutral. The label order is read from the model config, not assumed. The
-strongest entailment and the strongest contradiction compete: if neither reaches 0.5 the verdict is
-`NOT_ENOUGH_INFO`; otherwise the stronger one wins, and every passage above 0.5 for the winning
-label is cited.
+contradiction and neutral. The label order is read from the model config, not assumed.
 
-Two findings so far:
+A rule turns these into one verdict. Only the first `top_m` passages vote. A passage supports the
+claim if its entailment reaches the support threshold, and refutes it if its contradiction reaches
+the refute threshold. If neither happens, the verdict is `NOT_ENOUGH_INFO`; if both do, the more
+confident label wins. Passages above the winning threshold are cited.
+
+The three settings were tuned for macro-F1 on dev over 576 combinations
+(`results/verdict_tuning_dev.json`): support 0.02, refute 0.995, top_m 5. Zero-shot defaults
+(0.5, 0.5, 5) reach 0.335 dev macro-F1; the tuned rule reaches 0.452.
+
+Findings along the way:
 
 - **The premise is the sentence alone.** Retrieval prepends the article title, but doing the same
   for NLI turned the correct volcano contradiction (0.87) into neutral (0.02).
-- **Zero-shot NLI is biased toward REFUTES.** On a quick check of 60 dev claims it answered REFUTES
-  31 times and reached 0.30 accuracy, below the 0.43 of always answering SUPPORTS. The threshold and
-  the rule are tuned on dev on Day 7, and only then measured on test.
+- **Zero-shot NLI over-predicts `REFUTES`.** With the 0.5 thresholds it answered `REFUTES` for 488 of
+  967 test claims, though only 177 are refuted.
+- **The tuned rule trades obvious cases for average performance.** On the sample corpus, the volcano
+  post's strongest contradiction is 0.99, just under 0.995, so the tuned rule answers
+  `NOT_ENOUGH_INFO` where the zero-shot rule correctly answered `REFUTES`.
 
 ### Use the real Climate-FEVER corpus
 
@@ -227,6 +264,15 @@ To repeat the tuning (dev split only, about 8 minutes on CPU):
 ```bash
 python -m claimlens.tune
 ```
+
+### Evaluate verdicts end to end
+
+```bash
+python -m claimlens.e2e
+```
+
+This retrieves and judges every dev and test claim once (about 10 minutes on CPU, then cached),
+tunes the rule on dev, and writes `results/e2e_clean_test.json` and `results/verdict_tuning_dev.json`.
 
 ## Running tests
 
