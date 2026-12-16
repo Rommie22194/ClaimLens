@@ -14,3 +14,7 @@ def test_expands_slang_and_squashes_repeats():
     assert normalize_post("u r sooooo wrong bc volcanoes emit more CO2") == (
         "you are soo wrong because volcanoes emit more CO2"
     )
+
+
+def test_keeps_repeated_digits_in_numbers():
+    assert normalize_post("over 31,000 scientists since 2000") == "over 31,000 scientists since 2000"

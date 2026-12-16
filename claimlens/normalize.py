@@ -7,7 +7,7 @@ _CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
 _EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U00002600-\U000027BF\U0001F900-\U0001F9FF️‍]+"
 )
-_REPEAT = re.compile(r"(\w)\1{2,}")
+_REPEAT = re.compile(r"([A-Za-z])\1{2,}")  # letters only: "sooooo" -> "soo", but 31,000 stays
 _SPACE = re.compile(r"\s+")
 
 SLANG = {

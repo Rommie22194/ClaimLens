@@ -8,8 +8,9 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 7 of 20. The full pipeline (normalize, hybrid retrieval with reranking, NLI
-> verdict with citations) works and is evaluated end to end on a held-out test split.
+> **Status:** Day 8 of 20. The full pipeline (normalize, hybrid retrieval with reranking, NLI
+> verdict with citations) is evaluated end to end on clean claims. A seeded noise generator for
+> the noise experiment is ready; the noisy runs start on Day 9.
 > Progress is tracked day by day in [ROADMAP.md](ROADMAP.md).
 
 ## Research question
@@ -98,6 +99,38 @@ What these numbers say:
 - Retrieval is not the main bottleneck: 66.8% of test claims have gold evidence in the top 5, but
   the verdict is right for only 44.5%.
 
+### Noise generator
+
+The experiment needs the **same claim** with and without noise, so that any drop in results comes
+from the noise alone. `claimlens/noise.py` turns a clean claim into a tweet-like post. The same
+claim, seed and noise types always give the same post, and each claim gets its own random stream.
+
+```
+clean: Because you are told the government is lying, volcanoes emit more carbon dioxide than humans.
+slang: ngl bc u r told the govt is lying, volcanoes emit more carbon dioxide than humans.
+typo:  Because you are told the government is lynig, vooolcanoes emit more carbon dioxide than humans.
+```
+
+Five noise types can be switched on alone or together:
+
+| Type | What it does | Word overlap with clean claim: noisy → after normalizer |
+| --- | --- | --- |
+| `surface` | 1 to 3 emojis, sometimes an @mention, a t.co link | 0.78 → **1.00** |
+| `hashtag` | two adjacent words become `#CamelCase`; 1 or 2 topical hashtags are added | 0.77 → 0.89 |
+| `slang` | "you" → "u", "because" → "bc", ...; an interjection such as "lol" or "smh" | 0.91 → 0.94 |
+| `typo` | character typos in about 10% of words (at least one); sometimes a stretched vowel | 0.80 → **0.80** |
+| `case` | lowercase post with one word in ALL CAPS | 1.00 → 1.00 |
+| all five | | **0.50 → 0.69** |
+
+Word overlap is the Jaccard overlap of lowercased word sets over all 1,535 claims (seed 0). It is a
+text-level preview, not a retrieval result: the rule normalizer fully undoes surface noise, partly
+undoes hashtags and slang, and does nothing for typos. Case noise leaves the lowercased words
+unchanged but may still affect cased models. Day 9 measures what this does to retrieval and verdicts.
+
+Building the generator exposed a normalizer bug: squashing repeated characters also hit digits, so
+"31,000" became "31,00". It now squashes letters only. Reported results were not affected, because
+evaluation on clean claims does not run the normalizer.
+
 ## How it works
 
 ```
@@ -127,6 +160,7 @@ What these numbers say:
 | `claimlens/verify.py` | NLI verdict step: per-passage entail / contradict / neutral, combined into a verdict with citations |
 | `claimlens/evaluate.py` | Retrieval metrics (Recall@k, MRR) and the evaluation command |
 | `claimlens/tune.py` | Tunes hybrid and reranker settings on the dev split |
+| `claimlens/noise.py` | Seeded noise generator: turns a clean claim into a tweet-like post, by noise type |
 | `claimlens/e2e.py` | End-to-end verdict evaluation: tunes the rule on dev, reports test results with baselines and CIs |
 | `claimlens/__main__.py` | Command-line interface |
 | `data/sample_corpus.jsonl` | 12 short climate facts for a quick demo without downloads |
@@ -264,6 +298,15 @@ To repeat the tuning (dev split only, about 8 minutes on CPU):
 ```bash
 python -m claimlens.tune
 ```
+
+### Generate noisy posts
+
+```bash
+python -m claimlens.noise "Volcanoes emit more CO2 than humans." --types slang typo --seed 1
+python -m claimlens.noise          # five dev claims with all noise types
+```
+
+Each example prints the clean claim, the noisy post, and what the rule normalizer makes of it.
 
 ### Evaluate verdicts end to end
 

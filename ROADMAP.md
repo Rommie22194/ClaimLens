@@ -29,7 +29,7 @@ in an interview.
 
 | Day | Date | Task | Done when |
 | --- | --- | --- | --- |
-| 8 | Dec 21 | Seeded noise generator that turns a clean claim into a tweet-like post | Same seed gives the same output, covered by a test |
+| 8 ✅ | Dec 21 | Seeded noise generator that turns a clean claim into a tweet-like post | Same seed gives the same output, covered by a test |
 | 9 | Dec 22 | Run the pipeline on noisy claims and measure the drop | `results/e2e_noisy.json` exists |
 | 10 | Dec 23 | LLM-based claim rewriting ("extract the factual claim from this post") | Rewriter has its own test with a fixed example |
 | 11 | Dec 24 | Ablation table: {clean, noisy, rule-normalized, LLM-normalized} x {BM25, dense, hybrid}, every cell with a 95% bootstrap confidence interval, so differences can be called significant or not | `results/ablation.md` |
