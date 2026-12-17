@@ -69,9 +69,10 @@ class NLIVerifier:
                 for h, p in zip(hits, probs)]
 
 
-def check(post: str, retriever, verifier: NLIVerifier, k: int = TOP_K, normalize: bool = True,
+def check(post: str, retriever, verifier: NLIVerifier, k: int = TOP_K, normalize=normalize_post,
           rule: Rule = RULE) -> CheckResult:
-    query = normalize_post(post) if normalize else post
+    """`normalize` turns the post into a query: normalize_post, a Rewriter, or None for the raw post."""
+    query = normalize(post) if normalize else post
     judgments = verifier.judge(query, retriever.search(query, k))
     verdict, citations = decide(judgments, rule)
     return CheckResult(query, verdict, citations, tuple(judgments))

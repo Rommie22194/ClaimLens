@@ -1,0 +1,35 @@
+{
+  "split": "dev",
+  "claims": 100,
+  "noise_seed": 0,
+  "metric": "Jaccard word overlap with the clean claim",
+  "clean_example": "Pluto's climate change over the last 14 years is likely a seasonal event.",
+  "noisy_example": "@user5009 bruh pluto's climate change ❄️ 👀 🙄 over #TheLast 14 yeasr is liiikely a seasonal event. #climate https://t.co/eOhU3OTvaf",
+  "runs": [
+    {
+      "normalizer": "rule only",
+      "overlap": 0.7034
+    },
+    {
+      "normalizer": "rule + google/flan-t5-small",
+      "prompt": "Fix the spelling and remove hashtags, emojis and slang from this text: {}",
+      "overlap": 0.6868,
+      "seconds": 51,
+      "example": "bruh pluto's climate change over The Last 14 yeasr is liikely a seasonal event."
+    },
+    {
+      "normalizer": "rule + google/flan-t5-base",
+      "prompt": "Fix the spelling and remove hashtags, emojis and slang from this text: {}",
+      "overlap": 0.708,
+      "seconds": 94,
+      "example": "bruh pluto's climate change over The Last 14 yeasr is liikely a seasonal event. climate"
+    },
+    {
+      "normalizer": "rule + vennify/t5-base-grammar-correction",
+      "prompt": "grammar: {}",
+      "overlap": 0.8467,
+      "seconds": 86,
+      "example": "bruh Pluto's climate change over the last 14 years is lilikely a seasonal event."
+    }
+  ]
+}

@@ -23,6 +23,8 @@ def main() -> None:
     check.add_argument("-k", type=int, default=5, help="Number of evidence passages the verifier reads.")
     check.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
     check.add_argument("--raw", action="store_true", help="Skip post normalization.")
+    check.add_argument("--model-normalize", action="store_true",
+                       help="After the rule normalizer, correct the post with a T5 correction model.")
     check.add_argument("--retriever", choices=RETRIEVERS, default="hybrid+rerank")
 
     args = parser.parse_args()
@@ -43,7 +45,14 @@ def run_check(args) -> None:
     from claimlens.verify import NLIVerifier, check
 
     retriever = build_retriever(args.retriever, load_corpus(args.corpus))
-    result = check(args.post, retriever, NLIVerifier(), k=args.k, normalize=not args.raw)
+    if args.raw:
+        normalize = None
+    elif args.model_normalize:
+        from claimlens.rewrite import Rewriter
+        normalize = Rewriter()
+    else:
+        normalize = normalize_post
+    result = check(args.post, retriever, NLIVerifier(), k=args.k, normalize=normalize)
     print(f"Claim:   {result.query}")
     print(f"Verdict: {result.verdict.value}\n")
     cited = {e.id for e in result.citations}

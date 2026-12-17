@@ -19,21 +19,25 @@
   },
   "retriever": "hybrid+rerank",
   "top_k": 5,
+  "model_normalizer": "rule normalizer, then vennify/t5-base-grammar-correction",
   "examples": [
     {
       "clean": "The warm and cool regions roughly balance each other out with little impact on global temperature.",
       "noisy": "@user1530 the warm and cool regions roughly BALANCE 🤔 #EachOther 🔥 out w/ little iiimpact on global tempersture. omg #ClimateChange https://t.co/JadyQjLdgN",
-      "normalized": "the warm and cool regions roughly BALANCE Each Other out with little iimpact on global tempersture. omg Climate Change"
+      "normalized": "the warm and cool regions roughly BALANCE Each Other out with little iimpact on global tempersture. omg Climate Change",
+      "model_normalized": "The warm and cool regions roughly BALANCE each other out with little impact on global tempersture."
     },
     {
       "clean": "In other words, there is as yet no incontrovertible  proof either of the greenhouse effect, or its connection with alleged  global warming.",
       "noisy": "@user2871 smh in ooooother words, there is as yet no incontrovertible proof either 🌍 of the greenhouse effect, or #ItsConnection w/ allefed global WARMING. 🙄 #science #ClimateHoax https://t.co/eMukEcWlIH",
-      "normalized": "smh in oother words, there is as yet no incontrovertible proof either of the greenhouse effect, or Its Connection with allefed global WARMING. science Climate Hoax"
+      "normalized": "smh in oother words, there is as yet no incontrovertible proof either of the greenhouse effect, or Its Connection with allefed global WARMING. science Climate Hoax",
+      "model_normalized": "In other words, there is as yet no incontrovertible proof either of the greenhouse effect, or its connection with all global warming. science Climate hoax."
     },
     {
       "clean": "Adapting to global warming is cheaper than preventing it.",
       "noisy": "@user2754 adapting to glooobal warming 🌍 is CHEAAPER #ThanPreventing it. ngl #ClimateChange #GlobalWarming https://t.co/Ja36LgyWRj",
-      "normalized": "adapting to gloobal warming is CHEAAPER Than Preventing it. ngl Climate Change Global Warming"
+      "normalized": "adapting to gloobal warming is CHEAAPER Than Preventing it. ngl Climate Change Global Warming",
+      "model_normalized": "Climate Change Global Warming is better than Preventing it."
     }
   ],
   "conditions": {
@@ -135,6 +139,39 @@
           "NOT_ENOUGH_INFO": 451
         }
       }
+    },
+    "model_normalized": {
+      "hit@5": {
+        "mean": 0.6137,
+        "ci95": [
+          0.5774,
+          0.6487
+        ]
+      },
+      "recall@5": {
+        "mean": 0.4003,
+        "ci95": [
+          0.3707,
+          0.428
+        ]
+      },
+      "verdict": {
+        "accuracy": 0.4209,
+        "accuracy_ci95": [
+          0.3909,
+          0.4519
+        ],
+        "macro_f1": 0.4127,
+        "macro_f1_ci95": [
+          0.38,
+          0.4433
+        ],
+        "predicted": {
+          "SUPPORTS": 258,
+          "REFUTES": 277,
+          "NOT_ENOUGH_INFO": 432
+        }
+      }
     }
   },
   "differences": {
@@ -190,6 +227,58 @@
         "significant": false
       }
     },
+    "model_normalized_minus_noisy": {
+      "hit@5": {
+        "diff": 0.0929,
+        "ci95": [
+          0.0633,
+          0.1238
+        ],
+        "significant": true
+      },
+      "recall@5": {
+        "diff": 0.0697,
+        "ci95": [
+          0.0485,
+          0.0907
+        ],
+        "significant": true
+      },
+      "macro_f1": {
+        "diff": 0.0058,
+        "ci95": [
+          -0.0263,
+          0.0413
+        ],
+        "significant": false
+      }
+    },
+    "model_normalized_minus_normalized": {
+      "hit@5": {
+        "diff": 0.0202,
+        "ci95": [
+          -0.0054,
+          0.0458
+        ],
+        "significant": false
+      },
+      "recall@5": {
+        "diff": 0.0183,
+        "ci95": [
+          0.0002,
+          0.0367
+        ],
+        "significant": true
+      },
+      "macro_f1": {
+        "diff": -0.0189,
+        "ci95": [
+          -0.0516,
+          0.012
+        ],
+        "significant": false
+      }
+    },
     "normalized_minus_clean": {
       "hit@5": {
         "diff": -0.074,
@@ -212,6 +301,32 @@
         "ci95": [
           -0.0384,
           0.0281
+        ],
+        "significant": false
+      }
+    },
+    "model_normalized_minus_clean": {
+      "hit@5": {
+        "diff": -0.0538,
+        "ci95": [
+          -0.0767,
+          -0.0323
+        ],
+        "significant": true
+      },
+      "recall@5": {
+        "diff": -0.0477,
+        "ci95": [
+          -0.066,
+          -0.0319
+        ],
+        "significant": true
+      },
+      "macro_f1": {
+        "diff": -0.0249,
+        "ci95": [
+          -0.0512,
+          0.002
         ],
         "significant": false
       }

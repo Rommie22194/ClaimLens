@@ -31,8 +31,8 @@ in an interview.
 | --- | --- | --- | --- |
 | 8 ✅ | Dec 21 | Seeded noise generator that turns a clean claim into a tweet-like post | Same seed gives the same output, covered by a test |
 | 9 ✅ | Dec 22 | Run the pipeline on noisy claims and measure the drop | `results/e2e_noisy.json` exists |
-| 10 | Dec 23 | LLM-based claim rewriting ("extract the factual claim from this post") | Rewriter has its own test with a fixed example |
-| 11 | Dec 24 | Ablation table: {clean, noisy, rule-normalized, LLM-normalized} x {BM25, dense, hybrid}, every cell with a 95% bootstrap confidence interval, so differences can be called significant or not | `results/ablation.md` |
+| 10 ✅ | Dec 23 | Model normalizer: a small seq2seq model corrects the rule-normalized post (no LLM). Flan-T5 and a T5 grammar corrector compared on dev; the T5 corrector won | Rewriter has its own test with a fixed example |
+| 11 | Dec 24 | Ablation table: {clean, noisy, rule-normalized, model-normalized} x {BM25, dense, hybrid}, every cell with a 95% bootstrap confidence interval, so differences can be called significant or not | `results/ablation.md` |
 | 12 | Dec 25 | Error analysis: label 50 failures by cause | `docs/error_analysis.md` |
 | 13 | Dec 26 | Health-domain transfer: run the pipeline on real COVID-19 tweets with verdict labels (dataset chosen and checked on Day 12, e.g. from the CheckThat! Lab). Tests both real noise and a second domain | Small table of results on real health posts |
 | 14 | Dec 27 | Buffer: refactor, raise test coverage, fix anything late | CI-ready test suite |

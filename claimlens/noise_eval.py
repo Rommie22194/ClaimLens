@@ -1,11 +1,12 @@
 """Noise experiment, end to end. Run: python -m claimlens.noise_eval
 
 The same test claims go through the full pipeline (hybrid+rerank retrieval, NLI, tuned rule) in
-three conditions:
+four conditions:
 
 - clean:      the original claim
 - noisy:      the claim turned into a tweet-like post (all five noise types, seed 0)
 - normalized: the noisy post after the rule normalizer
+- model_normalized: the rule-normalized post corrected by a T5 model (claimlens/rewrite.py)
 
 The rule stays the one tuned on clean dev claims, so only the input changes. Each condition reports
 retrieval hit@5 and recall@5 (from the five passages NLI reads), and verdict accuracy and macro-F1,
@@ -17,23 +18,42 @@ import json
 from dataclasses import replace
 
 from claimlens.data import load_climate_fever, select_split
+from claimlens.dense import CACHE_DIR
 from claimlens.e2e import LABELS, judge_all, predict, score, scored
 from claimlens.evaluate import RESULTS_DIR, bootstrap_ci, macro_f1, paired_bootstrap_diff
 from claimlens.noise import NOISE_TYPES, noisy_claims
 from claimlens.normalize import normalize_post
+from claimlens.schema import Claim
 from claimlens.verify import RULE
 
 NOISE_SEED = 0
-CONDITIONS = ("clean", "noisy", "normalized")
+CONDITIONS = ("clean", "noisy", "normalized", "model_normalized")
+COMPARISONS = (("noisy", "clean"), ("normalized", "noisy"), ("model_normalized", "noisy"),
+               ("model_normalized", "normalized"), ("normalized", "clean"), ("model_normalized", "clean"))
 
 
-def make_conditions(claims):
+def model_rewrites(posts: list[Claim], split: str) -> dict[str, str]:
+    """Rewrite every noisy post once with the T5 model; cached because it takes minutes on CPU."""
+    from claimlens.rewrite import REWRITER_REVISION, Rewriter
+
+    path = CACHE_DIR / f"rewrites-{split}-noise{NOISE_SEED}-{REWRITER_REVISION[:8]}.json"
+    if not path.exists():
+        texts = Rewriter().rewrite_many([c.text for c in posts])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(dict(zip((c.id for c in posts), texts)), ensure_ascii=False), encoding="utf-8")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def make_conditions(claims: list[Claim], rewrites: dict[str, str] | None = None) -> dict[str, list[Claim]]:
     noisy = noisy_claims(claims, seed=NOISE_SEED)
-    return {
+    conditions = {
         "clean": claims,
         "noisy": noisy,
         "normalized": [replace(c, text=normalize_post(c.text)) for c in noisy],
     }
+    if rewrites is not None:
+        conditions["model_normalized"] = [replace(c, text=rewrites[c.id]) for c in noisy]
+    return conditions
 
 
 def retrieval_scores(claims, judgments) -> dict:
@@ -61,7 +81,8 @@ def _paired_mean_diff(a: list[float], b: list[float]) -> dict:
 def main() -> None:
     claims, _ = load_climate_fever()
     test_all = select_split(claims, "test")
-    conditions = make_conditions(test_all)
+    rewrites = model_rewrites(noisy_claims(test_all, seed=NOISE_SEED), "test")
+    conditions = make_conditions(test_all, rewrites)
     judgments = {name: judge_all(cs, "test", name) for name, cs in conditions.items()}
 
     test = scored(test_all)
@@ -75,6 +96,7 @@ def main() -> None:
         "claims_for_retrieval": len(retrieval["clean"]["hit"]),
         "noise": {"types": list(NOISE_TYPES), "seed": NOISE_SEED},
         "rule": vars(RULE), "retriever": "hybrid+rerank", "top_k": 5,
+        "model_normalizer": "rule normalizer, then vennify/t5-base-grammar-correction",
         "examples": [{name: conditions[name][i].text for name in CONDITIONS} for i in range(3)],
         "conditions": {
             name: {
@@ -90,7 +112,7 @@ def main() -> None:
                 "recall@5": _paired_mean_diff(retrieval[a]["recall"], retrieval[b]["recall"]),
                 "macro_f1": paired_bootstrap_diff(f1, gold, preds[a], preds[b]),
             }
-            for a, b in (("noisy", "clean"), ("normalized", "noisy"), ("normalized", "clean"))
+            for a, b in COMPARISONS
         },
     }
     out = RESULTS_DIR / "e2e_noisy.json"
