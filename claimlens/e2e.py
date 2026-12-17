@@ -29,9 +29,13 @@ def scored(claims: list[Claim]) -> list[Claim]:
     return [c for c in claims if c.label in LABELS]
 
 
-def judge_all(claims: list[Claim], split: str) -> dict[str, list[Judgment]]:
-    """Retrieve and run NLI once per claim; cache the probabilities so rule tuning is instant."""
-    path = CACHE_DIR / f"judgments-{split}-hybrid+rerank-rrf{RRF_K}-d{RERANK_DEPTH}-k{TOP_K}.json"
+def judge_all(claims: list[Claim], split: str, condition: str = "clean") -> dict[str, list[Judgment]]:
+    """Retrieve and run NLI once per claim; cache the probabilities so rule tuning is instant.
+
+    `condition` names what was done to the claim text (clean, noisy, ...) and keys the cache.
+    """
+    tag = "" if condition == "clean" else f"-{condition}"
+    path = CACHE_DIR / f"judgments-{split}{tag}-hybrid+rerank-rrf{RRF_K}-d{RERANK_DEPTH}-k{TOP_K}.json"
     if not path.exists():
         _, corpus = load_climate_fever()
         retriever, verifier = build_retriever("hybrid+rerank", corpus), NLIVerifier()

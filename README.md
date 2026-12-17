@@ -8,9 +8,9 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 8 of 20. The full pipeline (normalize, hybrid retrieval with reranking, NLI
-> verdict with citations) is evaluated end to end on clean claims. A seeded noise generator for
-> the noise experiment is ready; the noisy runs start on Day 9.
+> **Status:** Day 9 of 20. The full pipeline runs end to end on clean claims, noisy posts and
+> rule-normalized posts. First result: noise costs 15 points of retrieval hit@5, and the rule
+> normalizer recovers about half of it.
 > Progress is tracked day by day in [ROADMAP.md](ROADMAP.md).
 
 ## Research question
@@ -29,9 +29,11 @@ gives a fact-checker for a different domain. Day 13 tests this on real COVID-19 
 | Input | BM25 Recall@5 | Dense Recall@5 | Hybrid Recall@5 | Verdict macro-F1 |
 | --- | --- | --- | --- | --- |
 | Clean claim | 0.305 | 0.362 | 0.448 | 0.438 |
-| Noisy post | Day 9 | Day 9 | Day 9 | Day 9 |
-| Rule-normalized | Day 11 | Day 11 | Day 11 | Day 11 |
+| Noisy post | Day 11 | Day 11 | 0.331 | 0.407 |
+| Rule-normalized | Day 11 | Day 11 | 0.382 | 0.432 |
 | Model-normalized | Day 11 | Day 11 | Day 11 | Day 11 |
+
+The hybrid column is hybrid retrieval with reranking, the retriever the full pipeline uses.
 
 ### Retrieval results on clean claims
 
@@ -131,6 +133,44 @@ Building the generator exposed a normalizer bug: squashing repeated characters a
 "31,000" became "31,00". It now squashes letters only. Reported results were not affected, because
 evaluation on clean claims does not run the normalizer.
 
+### Noise results, end to end
+
+Test split. The same claims go through the full pipeline in three conditions: the clean claim, a
+noisy post made from it (all five noise types, seed 0), and that post after the rule normalizer.
+The verdict rule stays the one tuned on clean dev claims, so only the input changes. Retrieval is
+scored on the 743 claims with gold evidence, verdicts on the 967 non-`DISPUTED` claims. Brackets
+are 95% bootstrap CIs.
+
+| Condition | Hit@5 | Recall@5 | Verdict accuracy | Verdict macro-F1 | Predicted S / R / NEI |
+| --- | --- | --- | --- | --- | --- |
+| Clean claim | 0.668 [0.633, 0.701] | 0.448 [0.421, 0.477] | 0.445 | 0.438 [0.406, 0.470] | 247 / 251 / 469 |
+| Noisy post | 0.521 [0.483, 0.560] | 0.331 [0.304, 0.359] | 0.455 | 0.407 [0.376, 0.437] | 579 / 216 / 172 |
+| Rule-normalized | 0.594 [0.557, 0.630] | 0.382 [0.356, 0.411] | 0.439 | 0.432 [0.400, 0.466] | 280 / 236 / 451 |
+
+Paired bootstrap differences (same claims in both conditions):
+
+| Comparison | Hit@5 | Recall@5 | Macro-F1 |
+| --- | --- | --- | --- |
+| Noisy − clean | **−0.147** [−0.183, −0.116] | **−0.117** [−0.142, −0.097] | −0.031 [−0.069, 0.008] |
+| Normalized − noisy | **+0.073** [+0.046, +0.101] | **+0.051** [+0.033, +0.068] | +0.025 [−0.013, +0.063] |
+| Normalized − clean | **−0.074** [−0.104, −0.046] | **−0.066** [−0.088, −0.047] | −0.006 [−0.038, +0.028] |
+
+Bold differences are significant (the interval excludes 0).
+
+What these numbers say:
+
+- **Noise hurts retrieval clearly.** Hit@5 drops from 0.668 to 0.521: for one claim in seven, no
+  gold passage reaches the five passages NLI reads.
+- **The rule normalizer recovers about half of the retrieval loss** (0.073 of 0.147 hit@5, 0.051 of
+  0.117 recall@5). The rest is likely typos and added words (topical hashtags, interjections),
+  which the normalizer cannot undo. Day 11 measures each noise type on its own to test this.
+- **The verdict drop is not significant**, because the verdict step is already weak on clean claims
+  (it does not beat the claim-only baseline). A weak verdict step hides part of the retrieval loss.
+- **Accuracy goes up under noise, and it is misleading.** Noisy posts push the NLI model toward
+  entailment, so the tuned rule (support threshold 0.02) answers `SUPPORTS` 579 times instead of 247.
+  `SUPPORTS` is the majority label, so accuracy rises while macro-F1 falls. Normalizing the post
+  brings the label mix back to the clean one.
+
 ## How it works
 
 ```
@@ -161,6 +201,7 @@ evaluation on clean claims does not run the normalizer.
 | `claimlens/evaluate.py` | Retrieval metrics (Recall@k, MRR) and the evaluation command |
 | `claimlens/tune.py` | Tunes hybrid and reranker settings on the dev split |
 | `claimlens/noise.py` | Seeded noise generator: turns a clean claim into a tweet-like post, by noise type |
+| `claimlens/noise_eval.py` | Noise experiment end to end: clean vs noisy vs rule-normalized, with paired bootstrap differences |
 | `claimlens/e2e.py` | End-to-end verdict evaluation: tunes the rule on dev, reports test results with baselines and CIs |
 | `claimlens/__main__.py` | Command-line interface |
 | `data/sample_corpus.jsonl` | 12 short climate facts for a quick demo without downloads |
@@ -307,6 +348,15 @@ python -m claimlens.noise          # five dev claims with all noise types
 ```
 
 Each example prints the clean claim, the noisy post, and what the rule normalizer makes of it.
+
+### Run the noise experiment
+
+```bash
+python -m claimlens.noise_eval
+```
+
+Runs the full pipeline on the test split as clean claims, noisy posts and rule-normalized posts
+(about 10 minutes on CPU per new condition, then cached) and writes `results/e2e_noisy.json`.
 
 ### Evaluate verdicts end to end
 
