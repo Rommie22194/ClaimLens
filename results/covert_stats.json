@@ -1,0 +1,22 @@
+{
+  "tweets": 300,
+  "labels": {
+    "SUPPORTS": 198,
+    "REFUTES": 66,
+    "NOT_ENOUGH_INFO": 36
+  },
+  "tweets_with_gold_evidence": 290,
+  "distinct_labels_per_tweet": {
+    "1": 172,
+    "2": 126,
+    "3": 2
+  },
+  "corpus_snippets": 717,
+  "corpus_sources": 215,
+  "median_tweet_words": 41.0,
+  "median_snippet_words": 40,
+  "snippets_over_200_words": 18,
+  "tweets_with_mention": 192,
+  "tweets_with_url": 100,
+  "tweets_with_hashtag": 53
+}

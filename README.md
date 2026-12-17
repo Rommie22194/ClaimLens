@@ -8,9 +8,9 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 11 of 20. The noise experiment is complete on Climate-FEVER: four input
-> conditions by four retrievers, and a breakdown by noise type, every number with a 95% CI.
-> Typos and hashtags cause most of the loss; rules cannot fix typos, the model normalizer can.
+> **Status:** Day 12 of 20. The noise experiment is complete on Climate-FEVER, every number with a
+> 95% CI. An error analysis of 50 failures shows the verdict step, not retrieval, is the weak link.
+> The Day 13 health-domain dataset (CoVERT, 300 real COVID-19 tweets) is loaded and checked.
 > Progress is tracked day by day in [ROADMAP.md](ROADMAP.md).
 
 ## Research question
@@ -260,6 +260,27 @@ It does not undo everything (the stretched "liiikely" became "lilikely"), and it
 word for a common one ("climatologists" became "scientists" in one dev example), which can hurt
 retrieval.
 
+### Error analysis
+
+Why is the verdict wrong? 50 of the 537 test failures, sampled with a fixed seed, each labeled
+with the first step that went wrong ([docs/error_analysis.md](docs/error_analysis.md)):
+
+| Cause | Share of 50 |
+| --- | --- |
+| Gold label doubtful, or claim too vague to check | 30% |
+| NLI gives "contradiction" to a passage that is only different | 20% |
+| Needs several passages, numbers, or background knowledge | 18% |
+| No relevant passage retrieved | 16% |
+| NLI passes a merely topical passage as support | 10% |
+| NLI misses a supporting passage | 6% |
+
+- Over all 537 failures, gold evidence was in the top 5 for 46%; retrieval missed it for 27%.
+  **The verdict step is the bottleneck, not retrieval.**
+- The rule lets the most confident passage win, so one stray contradiction can outvote a strong
+  support: 14 failures were predicted REFUTES although a passage had entailment of 0.5 or more.
+- About a third of the sampled failures have a gold label that does not survive reading the
+  evidence, so macro-F1 on Climate-FEVER understates the pipeline.
+
 ## How it works
 
 ```
@@ -293,6 +314,8 @@ retrieval.
 | `claimlens/rewrite.py` | Model normalizer: rule normalizer, then a T5 correction model; compares candidates on dev |
 | `claimlens/ablation.py` | Ablation: input condition x retriever and noise type x normalizer, with paired CIs; writes `results/ablation.md` |
 | `claimlens/noise_eval.py` | Noise experiment end to end: clean vs noisy vs rule-normalized, with paired bootstrap differences |
+| `claimlens/errors.py` | Error analysis: samples 50 test failures, assigns each a stage, counts the hand-labeled causes |
+| `claimlens/covert.py` | Pinned CoVERT download (COVID-19 tweets) with checksum, parsing, snippet corpus, statistics |
 | `claimlens/e2e.py` | End-to-end verdict evaluation: tunes the rule on dev, reports test results with baselines and CIs |
 | `claimlens/__main__.py` | Command-line interface |
 | `data/sample_corpus.jsonl` | 12 short climate facts for a quick demo without downloads |
@@ -475,6 +498,25 @@ python -m claimlens.e2e
 This retrieves and judges every dev and test claim once (about 10 minutes on CPU, then cached),
 tunes the rule on dev, and writes `results/e2e_clean_test.json` and `results/verdict_tuning_dev.json`.
 
+### Error analysis
+
+```bash
+python -m claimlens.errors
+```
+
+Uses the cached judgments from `claimlens.e2e`. Writes `results/error_sample.jsonl` and
+`results/error_causes.json`; the causes come from `docs/error_labels.csv`.
+
+### Load the COVID-19 tweets
+
+```bash
+python -m claimlens.covert
+```
+
+Downloads CoVERT, checks its SHA-256, and writes `results/covert_stats.json`. The server omits an
+intermediate TLS certificate, so Python may refuse the download; the error message then gives a
+`curl` command that works, and the checksum is verified either way.
+
 ## Running tests
 
 ```bash
@@ -504,6 +546,27 @@ SHA-256 checksum is checked on every load. Climate-FEVER ships no official split
 splits the claims once with a fixed seed: 30% dev for tuning, 70% test for every reported number.
 Dense embeddings are cached under a key that hashes the passage text, so a changed corpus is
 re-embedded.
+
+- **CoVERT** (used on Day 13): 300 real COVID-19 tweets about biomedical claims, each with three
+  crowdsourced verdicts and evidence snippets from the web. Mohr, Wuehrl and Klinger, LREC 2022.
+  [Paper](https://aclanthology.org/2022.lrec-1.26) /
+  [Source](https://www.ims.uni-stuttgart.de/en/research/resources/corpora/bioclaim/).
+  Annotations are CC BY-SA; the tweets are shared under Twitter's terms, so the data is downloaded,
+  never committed.
+
+| Statistic | Value |
+| --- | --- |
+| Tweets | 300 |
+| Majority labels | SUPPORTS 198, REFUTES 66, NOT_ENOUGH_INFO 36 |
+| Annotator agreement | all three agree on 172 tweets, two of three on 126, none on 2 |
+| Evidence corpus | 717 distinct snippets from 215 websites (all tweets' snippets pooled) |
+| Median length | 41 words per tweet, 40 words per snippet (18 snippets over 200 words) |
+| Real noise | 192 tweets with @mentions, 100 with URLs, 53 with hashtags |
+
+CoVERT was chosen because it is one of the few releases with the full tweet text: most COVID-19
+tweet datasets share only tweet IDs, and
+recovering the text needs paid access to the X API. Its
+limits: 300 tweets give wide confidence intervals, and the labels lean toward SUPPORTS.
 
 ## Roadmap
 

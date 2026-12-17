@@ -1,0 +1,51 @@
+{
+  "split": "test",
+  "claims": 967,
+  "failures": 537,
+  "sample": 50,
+  "sample_seed": 0,
+  "rule": {
+    "support": 0.02,
+    "refute": 0.995,
+    "top_m": 5
+  },
+  "stage_all_failures": {
+    "verdict_miss": 245,
+    "no_gold_evidence": 146,
+    "retrieval_miss": 146
+  },
+  "refutes_despite_entailment_ge_0.5": 14,
+  "stage_sample": {
+    "verdict_miss": 25,
+    "no_gold_evidence": 15,
+    "retrieval_miss": 10
+  },
+  "cause_sample": {
+    "questionable_gold": 15,
+    "nli_false_refute": 10,
+    "needs_reasoning": 9,
+    "no_relevant_passage": 8,
+    "nli_false_support": 5,
+    "nli_missed_support": 3
+  },
+  "cause_by_stage": {
+    "retrieval_miss": {
+      "no_relevant_passage": 8,
+      "needs_reasoning": 1,
+      "questionable_gold": 1
+    },
+    "no_gold_evidence": {
+      "nli_false_refute": 6,
+      "questionable_gold": 5,
+      "nli_false_support": 4
+    },
+    "verdict_miss": {
+      "questionable_gold": 9,
+      "needs_reasoning": 8,
+      "nli_false_refute": 4,
+      "nli_missed_support": 3,
+      "nli_false_support": 1
+    }
+  },
+  "unlabeled": []
+}
