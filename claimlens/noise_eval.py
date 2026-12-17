@@ -32,11 +32,15 @@ COMPARISONS = (("noisy", "clean"), ("normalized", "noisy"), ("model_normalized",
                ("model_normalized", "normalized"), ("normalized", "clean"), ("model_normalized", "clean"))
 
 
-def model_rewrites(posts: list[Claim], split: str) -> dict[str, str]:
-    """Rewrite every noisy post once with the T5 model; cached because it takes minutes on CPU."""
+def model_rewrites(posts: list[Claim], split: str, tag: str = "") -> dict[str, str]:
+    """Rewrite every noisy post once with the T5 model; cached because it takes minutes on CPU.
+
+    `tag` names a non-default noise setting (for example "typo") so its rewrites get their own cache.
+    """
     from claimlens.rewrite import REWRITER_REVISION, Rewriter
 
-    path = CACHE_DIR / f"rewrites-{split}-noise{NOISE_SEED}-{REWRITER_REVISION[:8]}.json"
+    tag = f"-{tag}" if tag else ""
+    path = CACHE_DIR / f"rewrites-{split}-noise{NOISE_SEED}{tag}-{REWRITER_REVISION[:8]}.json"
     if not path.exists():
         texts = Rewriter().rewrite_many([c.text for c in posts])
         path.parent.mkdir(parents=True, exist_ok=True)

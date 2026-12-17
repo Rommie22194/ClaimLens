@@ -8,9 +8,9 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 10 of 20. The full pipeline runs end to end on clean claims, noisy posts,
-> rule-normalized posts and model-normalized posts. Noise costs 15 points of retrieval hit@5; the
-> rule normalizer recovers about half of it, and adding a T5 correction model about 63%.
+> **Status:** Day 11 of 20. The noise experiment is complete on Climate-FEVER: four input
+> conditions by four retrievers, and a breakdown by noise type, every number with a 95% CI.
+> Typos and hashtags cause most of the loss; rules cannot fix typos, the model normalizer can.
 > Progress is tracked day by day in [ROADMAP.md](ROADMAP.md).
 
 ## Research question
@@ -19,8 +19,13 @@ evidence it used, so every answer can be traced back to a source.
 > loss does claim normalization recover?
 
 The experiment compares four input conditions (clean claim, noisy post, rule-normalized post,
-model-normalized post) across three retrievers (BM25, dense, hybrid) on the Climate-FEVER
-benchmark. Results will appear in the table below as the project progresses.
+model-normalized post) across retrievers (BM25, dense, hybrid) on the Climate-FEVER benchmark.
+
+**Answer so far (synthetic noise on Climate-FEVER, test split):** noise costs the full pipeline
+0.147 hit@5 (from 0.668 to 0.521). The rule normalizer recovers 50% of that loss, and rules plus a
+T5 correction model recover 63%. Typos and hashtags cause most of the loss. The verdict changes
+are not significant, because the verdict step is the weak link even on clean claims. Day 13 checks
+these findings on real COVID-19 tweets.
 
 Climate is the case-study domain because Climate-FEVER provides real-world claims with
 annotated evidence. Nothing in the pipeline is specific to climate: a different evidence corpus
@@ -29,11 +34,12 @@ gives a fact-checker for a different domain. Day 13 tests this on real COVID-19 
 | Input | BM25 Recall@5 | Dense Recall@5 | Hybrid Recall@5 | Verdict macro-F1 |
 | --- | --- | --- | --- | --- |
 | Clean claim | 0.305 | 0.362 | 0.448 | 0.438 |
-| Noisy post | Day 11 | Day 11 | 0.331 | 0.407 |
-| Rule-normalized | Day 11 | Day 11 | 0.382 | 0.432 |
-| Model-normalized | Day 11 | Day 11 | 0.400 | 0.413 |
+| Noisy post | 0.217 | 0.248 | 0.331 | 0.407 |
+| Rule-normalized | 0.262 | 0.257 | 0.382 | 0.432 |
+| Model-normalized | 0.276 | 0.312 | 0.400 | 0.413 |
 
-The hybrid column is hybrid retrieval with reranking, the retriever the full pipeline uses.
+Dense is e5-small-v2. The hybrid column is hybrid retrieval with reranking, the retriever the full
+pipeline uses. Every cell with its CI, and the paired differences, are in [results/ablation.md](results/ablation.md).
 
 ### Retrieval results on clean claims
 
@@ -172,9 +178,8 @@ What these numbers say:
 - **The model normalizer recovers more, but only a little more.** It recovers 0.093 of the 0.147
   hit@5 loss (63%), against 0.073 (50%) for the rule normalizer alone. Over the rule normalizer the
   gain is +0.020 hit@5 (not significant) and +0.018 recall@5 (just significant). On text it looked
-  much better (see below), so word overlap overstates the benefit for retrieval. One guess, to be
-  tested on Day 11: the dense retriever and the reranker already tolerate typos, so fixing them
-  helps BM25 more than the hybrid pipeline.
+  much better (see below), so word overlap overstates the benefit for retrieval. The ablation
+  below shows why: the gain depends strongly on the retriever.
 - **Neither normalizer brings the verdict back significantly**, and the model normalizer's verdict
   macro-F1 is slightly (not significantly) below the rule normalizer's.
 - **The verdict drop is not significant**, because the verdict step is already weak on clean claims
@@ -183,6 +188,46 @@ What these numbers say:
   entailment, so the tuned rule (support threshold 0.02) answers `SUPPORTS` 579 times instead of 247.
   `SUPPORTS` is the majority label, so accuracy rises while macro-F1 falls. Normalizing the post
   brings the label mix back to the clean one.
+
+### Ablation: which noise hurts, and which retriever
+
+[results/ablation.md](results/ablation.md) has the full tables: recall@5 and hit@5 for four input
+conditions by four retrievers, paired differences, and recall@5 for each noise type alone. Test
+split, 743 claims with gold evidence. Main findings, all from paired bootstrap intervals:
+
+**Noise type** (recall@5 loss when only that noise is added, then what the rule normalizer recovers):
+
+| Noise type | BM25 | e5 | Hybrid + rerank | Rules recover it? |
+| --- | --- | --- | --- | --- |
+| typo | **−0.038** | **−0.052** | **−0.059** | no (≈ 0 for every retriever) |
+| hashtag | **−0.034** | **−0.062** | **−0.037** | about half to three quarters |
+| surface | **−0.011** | **−0.018** | **−0.017** | fully |
+| slang | −0.001 | −0.007 | −0.005 | nothing to recover |
+| case | 0.000 | 0.000 | 0.000 | nothing to recover |
+
+- **Typos and hashtags cause most of the loss.** For the full pipeline, typos alone cost 0.059
+  recall@5, half of the 0.117 lost to all noise. The per-type losses add up to roughly the combined
+  loss, so the noise types mostly act independently.
+- **Rules cannot fix typos; the model normalizer can.** On typo-only noise it adds +0.035 recall@5
+  over rules for the full pipeline (+0.022 BM25, +0.025 e5, all significant), recovering about half
+  (e5) to 60% (BM25, full pipeline) of the typo loss.
+- **Case and slang noise do nothing here.** All the retrievers lowercase their input, so case noise
+  is invisible to them. Slang costs nothing significant.
+
+**Retriever** (all noise types together):
+
+- **The dense retriever is the most fragile and gains most from the model normalizer.** Noise costs
+  e5 0.114 recall@5 against 0.088 for BM25. Rules alone do not help e5 significantly (+0.009,
+  CI [−0.009, +0.026]), but the model normalizer does (+0.055 over rules, significant). For BM25 the
+  model adds only +0.014 over rules (not significant).
+- This refutes the guess made on Day 10 that dense retrieval tolerates typos and that the model
+  normalizer would mostly help BM25. It was the reverse. A likely reason (not tested): a subword
+  encoder splits a misspelled word into unusual pieces, and the T5 correction restores the word.
+- Why rules help e5 on hashtag-only and surface-only noise but not on all noise together is not
+  explained yet. A guess: the leftover words rules cannot remove (topical hashtags such as
+  "Climate Hoax", interjections such as "lol") shift a dense query embedding more than a BM25 query.
+- **The reranker loses the most to noise (−0.117) and also recovers the most** with either
+  normalizer, so the full pipeline still ranks best in every condition.
 
 ### Model normalizer
 
@@ -246,6 +291,7 @@ retrieval.
 | `claimlens/tune.py` | Tunes hybrid and reranker settings on the dev split |
 | `claimlens/noise.py` | Seeded noise generator: turns a clean claim into a tweet-like post, by noise type |
 | `claimlens/rewrite.py` | Model normalizer: rule normalizer, then a T5 correction model; compares candidates on dev |
+| `claimlens/ablation.py` | Ablation: input condition x retriever and noise type x normalizer, with paired CIs; writes `results/ablation.md` |
 | `claimlens/noise_eval.py` | Noise experiment end to end: clean vs noisy vs rule-normalized, with paired bootstrap differences |
 | `claimlens/e2e.py` | End-to-end verdict evaluation: tunes the rule on dev, reports test results with baselines and CIs |
 | `claimlens/__main__.py` | Command-line interface |
@@ -410,6 +456,15 @@ python -m claimlens.noise_eval
 Runs the full pipeline on the test split as clean claims, noisy posts, rule-normalized posts and
 model-normalized posts
 (about 10 minutes on CPU per new condition, then cached) and writes `results/e2e_noisy.json`.
+
+### Run the ablation
+
+```bash
+python -m claimlens.ablation
+```
+
+Retrieves for 15 input conditions with 4 retrievers on the test split (cached after the first run)
+and writes `results/ablation.json` and `results/ablation.md`.
 
 ### Evaluate verdicts end to end
 
