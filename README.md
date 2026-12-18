@@ -10,7 +10,8 @@ evidence it used, so every answer can be traced back to a source.
 
 > **Status:** Day 14 of 20. The noise experiment is complete on Climate-FEVER, every number with a
 > 95% CI. On 300 real COVID-19 tweets the verdict step first failed to transfer; judging each tweet
-> sentence by sentence raised macro-F1 from 0.25 to 0.35, a significant gain, with nothing tuned on tweets.
+> in pieces raised macro-F1 from 0.25 to 0.35, a significant gain, with nothing tuned on tweets. A
+> control showed that sentence boundaries do not matter: random cuts work as well.
 > Progress is tracked day by day in [ROADMAP.md](ROADMAP.md).
 
 ## Research question
@@ -27,7 +28,8 @@ T5 correction model recover 63%. Typos and hashtags cause most of the loss. The 
 are not significant, because the verdict step is the weak link even on clean claims. On real
 COVID-19 tweets (CoVERT) normalization adds a small, significant recall@5 gain (+0.019 rules, +0.022
 rules plus T5). The verdict step at first fails to transfer (macro-F1 0.25, below always answering
-SUPPORTS); running NLI on each sentence of the tweet instead of the whole tweet raises it to 0.35.
+SUPPORTS); running NLI on pieces of the tweet instead of the whole tweet raises it to 0.35, whether
+the pieces are sentences or random cuts.
 
 Climate is the case-study domain because Climate-FEVER provides real-world claims with
 annotated evidence. Nothing in the pipeline is specific to climate: a different evidence corpus
@@ -326,10 +328,24 @@ before the run: if whole-tweet hypotheses are the cause, oracle macro-F1 rises s
 
 - **The prediction held.** Both gains are significant, and the full pipeline now beats always
   answering `SUPPORTS` (0.265 lies below its CI). It answers `NOT_ENOUGH_INFO` for 115 tweets, not 205.
-- **The explanation is only partly confirmed.** Median best entailment rises from 0.003 to 0.022,
-  still low. And taking the maximum over several sentences gives each passage more chances to cross
-  a threshold, which could raise scores without better understanding. A control that cuts each
-  tweet at random points into the same number of pieces would separate the two; it is not done yet.
+- Median best entailment rises from 0.003 to 0.022, still low. Taking the maximum over several
+  pieces also gives each passage more chances to cross a threshold, so a control was run.
+
+**Control: random cuts instead of sentences.** The same words are cut into the same number of
+pieces at random word boundaries (3 seeds). Prediction, written before the run: if sentence
+boundaries matter, sentence splits beat random splits.
+
+| Passages | Sentence split | Random split, seeds 0 / 1 / 2 | Sentence minus random |
+| --- | --- | --- | --- |
+| Retrieved | 0.353 | 0.351 / 0.366 / 0.350 | +0.002, −0.013, +0.003 (none significant) |
+| Gold evidence (oracle) | 0.373 | 0.375 / 0.368 / 0.400 | −0.002, +0.005, −0.027 (none significant) |
+
+- **The sentence-boundary explanation is refuted.** Random cuts score the same as sentence cuts.
+  The gain is real (+0.108 over the whole tweet), but it comes from judging shorter pieces and taking
+  the maximum, not from respecting sentences.
+- Two explanations remain and are not separated: NLI handles shorter hypotheses better, or the
+  maximum over several pieces simply crosses the thresholds more often. A tweet-level calibration of
+  the thresholds, or one piece per tweet of matched length, would tell them apart.
 - The verdict is still far from Climate-FEVER (0.438): `REFUTES` is predicted 70 times but right 22 times.
 
 ## How it works

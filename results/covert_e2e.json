@@ -496,6 +496,85 @@
         "REFUTES": 7,
         "NOT_ENOUGH_INFO": 15
       }
+    },
+    "random_split_control": {
+      "prediction": "If sentence boundaries matter, sentence splits beat random splits of the same words into the same number of pieces. If the gain only comes from more chances to cross a threshold, random splits score about the same.",
+      "retrieved": [
+        {
+          "seed": 0,
+          "macro_f1": 0.3508,
+          "sentences_minus_random": {
+            "diff": 0.0022,
+            "ci95": [
+              -0.0422,
+              0.0478
+            ],
+            "significant": false
+          }
+        },
+        {
+          "seed": 1,
+          "macro_f1": 0.3659,
+          "sentences_minus_random": {
+            "diff": -0.0129,
+            "ci95": [
+              -0.0612,
+              0.0321
+            ],
+            "significant": false
+          }
+        },
+        {
+          "seed": 2,
+          "macro_f1": 0.3503,
+          "sentences_minus_random": {
+            "diff": 0.0027,
+            "ci95": [
+              -0.0422,
+              0.0499
+            ],
+            "significant": false
+          }
+        }
+      ],
+      "oracle": [
+        {
+          "seed": 0,
+          "macro_f1": 0.3748,
+          "sentences_minus_random": {
+            "diff": -0.0019,
+            "ci95": [
+              -0.0476,
+              0.0436
+            ],
+            "significant": false
+          }
+        },
+        {
+          "seed": 1,
+          "macro_f1": 0.3681,
+          "sentences_minus_random": {
+            "diff": 0.0048,
+            "ci95": [
+              -0.0374,
+              0.0453
+            ],
+            "significant": false
+          }
+        },
+        {
+          "seed": 2,
+          "macro_f1": 0.3999,
+          "sentences_minus_random": {
+            "diff": -0.027,
+            "ci95": [
+              -0.0718,
+              0.0135
+            ],
+            "significant": false
+          }
+        }
+      ]
     }
   },
   "tuned_minus_zero_shot_raw": {

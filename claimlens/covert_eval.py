@@ -15,6 +15,7 @@ Writes results/covert_e2e.json.
 """
 
 import json
+import random
 import re
 from collections import Counter
 from dataclasses import replace
@@ -30,6 +31,7 @@ from claimlens.schema import Claim, Evidence, Hit, Judgment, Verdict
 from claimlens.verify import RULE, TOP_K, ZERO_SHOT_RULE, NLIVerifier
 
 CONDITIONS = ("raw", "rule", "model")
+CONTROL_SEEDS = (0, 1, 2)
 COMPARISONS = (("rule", "raw"), ("model", "raw"), ("model", "rule"))
 
 
@@ -100,8 +102,21 @@ def sentences(text: str) -> list[str]:
     return kept or parts or [text]
 
 
+def random_pieces(text: str, seed: int) -> list[str]:
+    """Control for Day 14: the same words as sentences(text), cut into the same number of pieces,
+    but at random word boundaries instead of sentence ends. Seeded per tweet."""
+    kept = sentences(text)
+    words = " ".join(kept).split()
+    k = min(len(kept), len(words))
+    if k <= 1:
+        return [" ".join(words)] if words else kept
+    cuts = sorted(random.Random(f"{seed}:{text}").sample(range(1, len(words)), k - 1))
+    bounds = [0, *cuts, len(words)]
+    return [" ".join(words[a:b]) for a, b in zip(bounds, bounds[1:])]
+
+
 def sentence_judgments(claims: list[Claim], passages: dict[str, list[str]], corpus: list[Evidence],
-                       tag: str) -> dict[str, list[Judgment]]:
+                       tag: str, split=sentences) -> dict[str, list[Judgment]]:
     """Day 14: NLI per (passage, tweet sentence) instead of (passage, whole tweet).
 
     Each passage keeps its highest entailment and its highest contradiction over the tweet's
@@ -116,7 +131,7 @@ def sentence_judgments(claims: list[Claim], passages: dict[str, list[str]], corp
             row = []
             for eid in passages[c.id]:
                 hits = [Hit(texts[eid], 1.0)]
-                per = [verifier.judge(s, hits)[0] for s in sentences(c.text)]
+                per = [verifier.judge(s, hits)[0] for s in split(c.text)]
                 row.append([eid, max(j.entailment for j in per), max(j.contradiction for j in per),
                             min(j.neutral for j in per)])
             rows[c.id] = row
@@ -156,6 +171,16 @@ def main() -> None:
     sent_retrieved = sentence_judgments(rule_input, retrieved_ids, corpus, "retrieved")
     sent_oracle = sentence_judgments(rule_input, {c.id: list(c.evidence_ids) for c in claims}, corpus, "oracle")
     sent_preds = {"retrieved": predict(claims, sent_retrieved, RULE), "oracle": predict(claims, sent_oracle, RULE)}
+    control = {}
+    for seed in CONTROL_SEEDS:
+        split = lambda text, seed=seed: random_pieces(text, seed)
+        for name, ids, sent_pred in (("retrieved", retrieved_ids, sent_preds["retrieved"]),
+                                     ("oracle", {c.id: list(c.evidence_ids) for c in claims}, sent_preds["oracle"])):
+            pred = predict(claims, sentence_judgments(rule_input, ids, corpus, f"random{seed}-{name}", split), RULE)
+            control.setdefault(name, []).append({
+                "seed": seed, "macro_f1": round(f1(gold, pred), 4),
+                "sentences_minus_random": paired_bootstrap_diff(f1, gold, sent_pred, pred),
+            })
     agreed = unanimous(lines)
     keep = [i for i, c in enumerate(claims) if c.id in agreed]
 
@@ -211,6 +236,12 @@ def main() -> None:
                 "minus_whole_tweet": paired_bootstrap_diff(f1, gold, sent_preds["oracle"], oracle_preds),
             },
             "confusion_retrieved": confusion(gold, sent_preds["retrieved"]),
+            "random_split_control": {
+                "prediction": "If sentence boundaries matter, sentence splits beat random splits of the same "
+                              "words into the same number of pieces. If the gain only comes from more chances "
+                              "to cross a threshold, random splits score about the same.",
+                **control,
+            },
         },
         "tuned_minus_zero_shot_raw": paired_bootstrap_diff(f1, gold, preds["raw"], zero_shot["raw"]),
         "confusion_tuned_raw": confusion(gold, preds["raw"]),
