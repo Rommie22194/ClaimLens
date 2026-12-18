@@ -384,6 +384,120 @@
     }
   },
   "rule_input_median_max_entailment": 0.0032,
+  "sentence_level_rule_input": {
+    "prediction": "If whole-tweet hypotheses are the cause, sentence-level NLI raises the median max entailment well above the whole-tweet value and raises oracle macro-F1 significantly.",
+    "sentences_per_tweet_median": 2,
+    "median_max_entailment": {
+      "retrieved": 0.0224,
+      "oracle": 0.0053,
+      "oracle_whole_tweet": 0.0012
+    },
+    "retrieved": {
+      "verdict_tuned_rule": {
+        "accuracy": 0.4033,
+        "accuracy_ci95": [
+          0.3467,
+          0.4567
+        ],
+        "macro_f1": 0.353,
+        "macro_f1_ci95": [
+          0.2981,
+          0.4038
+        ],
+        "predicted": {
+          "SUPPORTS": 115,
+          "REFUTES": 70,
+          "NOT_ENOUGH_INFO": 115
+        }
+      },
+      "verdict_zero_shot_rule": {
+        "accuracy": 0.3367,
+        "accuracy_ci95": [
+          0.28,
+          0.3933
+        ],
+        "macro_f1": 0.3176,
+        "macro_f1_ci95": [
+          0.2627,
+          0.3697
+        ],
+        "predicted": {
+          "SUPPORTS": 47,
+          "REFUTES": 150,
+          "NOT_ENOUGH_INFO": 103
+        }
+      },
+      "minus_whole_tweet": {
+        "diff": 0.1079,
+        "ci95": [
+          0.0528,
+          0.1611
+        ],
+        "significant": true
+      }
+    },
+    "oracle": {
+      "verdict_tuned_rule": {
+        "accuracy": 0.3967,
+        "accuracy_ci95": [
+          0.34,
+          0.4467
+        ],
+        "macro_f1": 0.3729,
+        "macro_f1_ci95": [
+          0.3155,
+          0.4257
+        ],
+        "predicted": {
+          "SUPPORTS": 83,
+          "REFUTES": 55,
+          "NOT_ENOUGH_INFO": 162
+        }
+      },
+      "verdict_zero_shot_rule": {
+        "accuracy": 0.3367,
+        "accuracy_ci95": [
+          0.2833,
+          0.39
+        ],
+        "macro_f1": 0.3408,
+        "macro_f1_ci95": [
+          0.2879,
+          0.3923
+        ],
+        "predicted": {
+          "SUPPORTS": 33,
+          "REFUTES": 119,
+          "NOT_ENOUGH_INFO": 148
+        }
+      },
+      "minus_whole_tweet": {
+        "diff": 0.1371,
+        "ci95": [
+          0.085,
+          0.1909
+        ],
+        "significant": true
+      }
+    },
+    "confusion_retrieved": {
+      "SUPPORTS": {
+        "SUPPORTS": 84,
+        "REFUTES": 41,
+        "NOT_ENOUGH_INFO": 73
+      },
+      "REFUTES": {
+        "SUPPORTS": 17,
+        "REFUTES": 22,
+        "NOT_ENOUGH_INFO": 27
+      },
+      "NOT_ENOUGH_INFO": {
+        "SUPPORTS": 14,
+        "REFUTES": 7,
+        "NOT_ENOUGH_INFO": 15
+      }
+    }
+  },
   "tuned_minus_zero_shot_raw": {
     "diff": 0.0038,
     "ci95": [

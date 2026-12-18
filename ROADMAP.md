@@ -35,7 +35,7 @@ in an interview.
 | 11 ✅ | Dec 24 | Ablation table: {clean, noisy, rule-normalized, model-normalized} x {BM25, dense, hybrid}, every cell with a 95% bootstrap confidence interval, so differences can be called significant or not | `results/ablation.md` |
 | 12 ✅ | Dec 25 | Error analysis: label 50 failures by cause. Also choose and check the Day 13 dataset: CoVERT (300 COVID-19 tweets with text, verdicts and evidence) | `docs/error_analysis.md` |
 | 13 ✅ | Dec 26 | Health-domain transfer: run the pipeline on the 300 CoVERT tweets, with the rule tuned on Climate-FEVER dev (no tuning on tweets). Tests both real noise and a second domain | Small table of results on real health posts |
-| 14 | Dec 27 | Buffer: refactor, raise test coverage, fix anything late | CI-ready test suite |
+| 14 ✅ | Dec 27 | Buffer, used to test the Day 13 explanation: NLI judges each sentence of a tweet instead of the whole tweet (prediction written before the run) | `sentence_level_rule_input` in `results/covert_e2e.json` |
 
 ## Week 3: Product and application (Day 15 to 20)
 

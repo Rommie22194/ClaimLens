@@ -8,9 +8,9 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 13 of 20. The noise experiment is complete on Climate-FEVER, every number with a
-> 95% CI. On 300 real COVID-19 tweets, normalization still helps retrieval a little, but the
-> verdict step does not transfer: NLI is the bottleneck, even when it is given the gold evidence.
+> **Status:** Day 14 of 20. The noise experiment is complete on Climate-FEVER, every number with a
+> 95% CI. On 300 real COVID-19 tweets the verdict step first failed to transfer; judging each tweet
+> sentence by sentence raised macro-F1 from 0.25 to 0.35, a significant gain, with nothing tuned on tweets.
 > Progress is tracked day by day in [ROADMAP.md](ROADMAP.md).
 
 ## Research question
@@ -26,7 +26,8 @@ model-normalized post) across retrievers (BM25, dense, hybrid) on the Climate-FE
 T5 correction model recover 63%. Typos and hashtags cause most of the loss. The verdict changes
 are not significant, because the verdict step is the weak link even on clean claims. On real
 COVID-19 tweets (CoVERT) normalization adds a small, significant recall@5 gain (+0.019 rules, +0.022
-rules plus T5), and the verdict step fails to transfer: macro-F1 0.25, below always answering SUPPORTS.
+rules plus T5). The verdict step at first fails to transfer (macro-F1 0.25, below always answering
+SUPPORTS); running NLI on each sentence of the tweet instead of the whole tweet raises it to 0.35.
 
 Climate is the case-study domain because Climate-FEVER provides real-world claims with
 annotated evidence. Nothing in the pipeline is specific to climate: a different evidence corpus
@@ -311,6 +312,25 @@ tuned on tweets**: retrieval settings and the verdict rule come from Climate-FEV
   tweet, and many tweets share a topic (vaccines, masks), so a relevant snippet from another tweet
   counts as a miss.
 - On the 172 tweets where all three annotators agree, macro-F1 is about the same (0.22 to 0.23).
+
+**Day 14: judging each sentence of the tweet.** To test the explanation above, the tweet is split
+into sentences (fragments under three words dropped; median 2 sentences per tweet), NLI judges every
+passage against every sentence, and each passage keeps its highest entailment and contradiction.
+Retrieval and the rule are unchanged, and nothing is tuned on tweets. The prediction, written
+before the run: if whole-tweet hypotheses are the cause, oracle macro-F1 rises significantly.
+
+| Rule-normalized tweet, tuned rule | Whole tweet | Sentence by sentence | Difference (paired, 95% CI) |
+| --- | --- | --- | --- |
+| Retrieved passages | 0.245 | **0.353** [0.298, 0.404] | +0.108 [0.053, 0.161] |
+| Gold evidence (oracle) | 0.236 | **0.373** [0.316, 0.426] | +0.137 [0.085, 0.191] |
+
+- **The prediction held.** Both gains are significant, and the full pipeline now beats always
+  answering `SUPPORTS` (0.265 lies below its CI). It answers `NOT_ENOUGH_INFO` for 115 tweets, not 205.
+- **The explanation is only partly confirmed.** Median best entailment rises from 0.003 to 0.022,
+  still low. And taking the maximum over several sentences gives each passage more chances to cross
+  a threshold, which could raise scores without better understanding. A control that cuts each
+  tweet at random points into the same number of pieces would separate the two; it is not done yet.
+- The verdict is still far from Climate-FEVER (0.438): `REFUTES` is predicted 70 times but right 22 times.
 
 ## How it works
 

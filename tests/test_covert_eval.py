@@ -1,6 +1,6 @@
 import json
 
-from claimlens.covert_eval import CONDITIONS, make_conditions, unanimous
+from claimlens.covert_eval import CONDITIONS, make_conditions, sentences, unanimous
 from claimlens.schema import Claim, Verdict
 
 
@@ -21,3 +21,10 @@ def test_unanimous_keeps_tweets_where_all_annotators_agree():
         json.dumps({"id": "b", "evidence": [["SUPPORTS", "", "x", 1], ["REFUTES", "", "y", 2], ["SUPPORTS", "", "z", 3]]}),
     ]
     assert unanimous(lines) == {"a"}
+
+
+def test_sentences_split_on_end_marks_and_drop_short_fragments():
+    text = "Masks reduce spread of the virus. Source: Vaccines cause no clotting at all! lol."
+    assert sentences(text) == ["Masks reduce spread of the virus.", "Source: Vaccines cause no clotting at all!"]
+    assert sentences("Wow. Ok.") == ["Wow.", "Ok."]
+    assert sentences("one claim without an end mark") == ["one claim without an end mark"]

@@ -15,6 +15,7 @@ Writes results/covert_e2e.json.
 """
 
 import json
+import re
 from collections import Counter
 from dataclasses import replace
 
@@ -87,6 +88,50 @@ def oracle_judgments(claims: list[Claim], corpus: list[Evidence]) -> dict[str, l
             for cid, row in rows.items()}
 
 
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+MIN_SENTENCE_WORDS = 3
+
+
+def sentences(text: str) -> list[str]:
+    """Split a tweet into sentences; fragments under three words ("Source:", "lol.") are dropped
+    unless nothing else is left."""
+    parts = [s.strip() for s in _SENTENCE_END.split(text) if s.strip()]
+    kept = [s for s in parts if len(s.split()) >= MIN_SENTENCE_WORDS]
+    return kept or parts or [text]
+
+
+def sentence_judgments(claims: list[Claim], passages: dict[str, list[str]], corpus: list[Evidence],
+                       tag: str) -> dict[str, list[Judgment]]:
+    """Day 14: NLI per (passage, tweet sentence) instead of (passage, whole tweet).
+
+    Each passage keeps its highest entailment and its highest contradiction over the tweet's
+    sentences, so the verdict rule is unchanged. Tests whether multi-sentence hypotheses are why
+    NLI almost never finds entailment on tweets.
+    """
+    path = CACHE_DIR / f"judgments-covert-{COVERT_SHA256[:8]}-sentences-{tag}.json"
+    if not path.exists():
+        texts, verifier = {e.id: e for e in corpus}, NLIVerifier()
+        rows = {}
+        for c in claims:
+            row = []
+            for eid in passages[c.id]:
+                hits = [Hit(texts[eid], 1.0)]
+                per = [verifier.judge(s, hits)[0] for s in sentences(c.text)]
+                row.append([eid, max(j.entailment for j in per), max(j.contradiction for j in per),
+                            min(j.neutral for j in per)])
+            rows[c.id] = row
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(rows), encoding="utf-8")
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    return {cid: [Judgment(Hit(Evidence(eid, "", ""), 0.0), e, c, n) for eid, e, c, n in row]
+            for cid, row in rows.items()}
+
+
+def median_max_entailment(claims: list[Claim], judgments: dict[str, list[Judgment]]) -> float:
+    values = sorted(max((j.entailment for j in judgments[c.id]), default=0.0) for c in claims)
+    return round(values[len(values) // 2], 4)
+
+
 def unanimous(lines) -> set[str]:
     """Ids of tweets whose three annotators gave the same label."""
     rows = [json.loads(line) for line in lines if line.strip()]
@@ -106,7 +151,11 @@ def main() -> None:
     retrieval = {name: retrieval_scores(claims, judgments[name]) for name in CONDITIONS}
     oracle = oracle_judgments(conditions["rule"], corpus)
     oracle_preds = predict(claims, oracle, RULE)
-    max_entailment = sorted(max((j.entailment for j in judgments["rule"][c.id]), default=0.0) for c in claims)
+    rule_input = conditions["rule"]
+    retrieved_ids = {cid: [j.hit.evidence.id for j in js] for cid, js in judgments["rule"].items()}
+    sent_retrieved = sentence_judgments(rule_input, retrieved_ids, corpus, "retrieved")
+    sent_oracle = sentence_judgments(rule_input, {c.id: list(c.evidence_ids) for c in claims}, corpus, "oracle")
+    sent_preds = {"retrieved": predict(claims, sent_retrieved, RULE), "oracle": predict(claims, sent_oracle, RULE)}
     agreed = unanimous(lines)
     keep = [i for i, c in enumerate(claims) if c.id in agreed]
 
@@ -143,7 +192,26 @@ def main() -> None:
             "verdict_zero_shot_rule": score(gold, predict(claims, oracle, ZERO_SHOT_RULE)),
             "oracle_minus_retrieved": paired_bootstrap_diff(f1, gold, oracle_preds, preds["rule"]),
         },
-        "rule_input_median_max_entailment": round(max_entailment[len(max_entailment) // 2], 4),
+        "rule_input_median_max_entailment": median_max_entailment(claims, judgments["rule"]),
+        "sentence_level_rule_input": {
+            "prediction": "If whole-tweet hypotheses are the cause, sentence-level NLI raises the median max "
+                          "entailment well above the whole-tweet value and raises oracle macro-F1 significantly.",
+            "sentences_per_tweet_median": sorted(len(sentences(c.text)) for c in rule_input)[len(claims) // 2],
+            "median_max_entailment": {"retrieved": median_max_entailment(claims, sent_retrieved),
+                                      "oracle": median_max_entailment(claims, sent_oracle),
+                                      "oracle_whole_tweet": median_max_entailment(claims, oracle)},
+            "retrieved": {
+                "verdict_tuned_rule": score(gold, sent_preds["retrieved"]),
+                "verdict_zero_shot_rule": score(gold, predict(claims, sent_retrieved, ZERO_SHOT_RULE)),
+                "minus_whole_tweet": paired_bootstrap_diff(f1, gold, sent_preds["retrieved"], preds["rule"]),
+            },
+            "oracle": {
+                "verdict_tuned_rule": score(gold, sent_preds["oracle"]),
+                "verdict_zero_shot_rule": score(gold, predict(claims, sent_oracle, ZERO_SHOT_RULE)),
+                "minus_whole_tweet": paired_bootstrap_diff(f1, gold, sent_preds["oracle"], oracle_preds),
+            },
+            "confusion_retrieved": confusion(gold, sent_preds["retrieved"]),
+        },
         "tuned_minus_zero_shot_raw": paired_bootstrap_diff(f1, gold, preds["raw"], zero_shot["raw"]),
         "confusion_tuned_raw": confusion(gold, preds["raw"]),
     }
