@@ -1,0 +1,412 @@
+{
+  "dataset": "CoVERT (Mohr, Wuehrl and Klinger, LREC 2022)",
+  "tweets": 300,
+  "tweets_for_retrieval": 290,
+  "corpus_snippets": 717,
+  "labels": {
+    "SUPPORTS": 198,
+    "REFUTES": 66,
+    "NOT_ENOUGH_INFO": 36
+  },
+  "annotator_agreement": {
+    "1": 172,
+    "2": 126,
+    "3": 2
+  },
+  "retriever": "hybrid+rerank (rrf_k=10, rerank_depth=50)",
+  "top_k": 5,
+  "rule": {
+    "support": 0.02,
+    "refute": 0.995,
+    "top_m": 5
+  },
+  "tuned_on": "Climate-FEVER dev; nothing tuned on tweets",
+  "examples": [
+    {
+      "raw": "@username @username @username Many of the covid vaccines are more likely to cause side effects compared to your normal flu shot. Here is the data for 1st and 2nd doses. \n\nSide effects don't mean it's bad for you. It means it's working. That's how the immune system works.\n\nSource:\n https://t.co/hFv7q9slPh https://t.co/2LjZ6lXmrV",
+      "rule": "Many of the covid vaccines are more likely to cause side effects compared to your normal flu shot. Here is the data for 1st and 2nd doses. Side effects don't mean it's bad for you. It means it's working. That's how the immune system works. Source:",
+      "model": "Many of the covid vaccines are more likely to cause side effects compared to your normal flu shot. Here is the data for 1st and 2nd doses. Side effects don't mean it's bad for you. It means it's working. That's how the immune system works."
+    },
+    {
+      "raw": "@username The S1 spike protein used in the Covid vaccine may be toxic to endothelial cells. Likely the cause of the clotting problems we are seeing from people who get the vaccine.\n\nhttps://t.co/ZCepuEfWCD",
+      "rule": "The S1 spike protein used in the Covid vaccine may be toxic to endothelial cells. Likely the cause of the clotting problems we are seeing from people who get the vaccine.",
+      "model": "The S1 spike protein used in the Covid vaccine may be toxic to endothelial cells. Likely the cause of the clotting problems we are seeing from people who get the vaccine."
+    },
+    {
+      "raw": "@username @username And the Covid vaccine can’t knock out all the variants either. \n\nSo once again, we are taking a vaccine with known risks that STILL doesn’t let us leave our basements or take off our double masks. But it does cause blood clots, so there’s that.",
+      "rule": "And the Covid vaccine can’t knock out all the variants either. So once again, we are taking a vaccine with known risks that STILL doesn’t let us leave our basements or take off our double masks. But it does cause blood clots, so there’s that.",
+      "model": "And the Covid vaccine can’t knock out all the variants either. So once again, we are taking a vaccine with known risks that doesn’t let us leave our basements or take off our double masks. But it does cause blood clots, so there’s that."
+    }
+  ],
+  "majority_class_supports": {
+    "accuracy": 0.66,
+    "accuracy_ci95": [
+      0.61,
+      0.7167
+    ],
+    "macro_f1": 0.2651,
+    "macro_f1_ci95": [
+      0.2526,
+      0.2783
+    ],
+    "predicted": {
+      "SUPPORTS": 300,
+      "REFUTES": 0,
+      "NOT_ENOUGH_INFO": 0
+    }
+  },
+  "conditions": {
+    "raw": {
+      "hit@5": {
+        "mean": 0.4207,
+        "ci95": [
+          0.369,
+          0.4793
+        ]
+      },
+      "recall@5": {
+        "mean": 0.2374,
+        "ci95": [
+          0.2017,
+          0.2764
+        ]
+      },
+      "verdict_tuned_rule": {
+        "accuracy": 0.27,
+        "accuracy_ci95": [
+          0.2233,
+          0.32
+        ],
+        "macro_f1": 0.2481,
+        "macro_f1_ci95": [
+          0.1974,
+          0.2984
+        ],
+        "predicted": {
+          "SUPPORTS": 75,
+          "REFUTES": 20,
+          "NOT_ENOUGH_INFO": 205
+        }
+      },
+      "verdict_zero_shot_rule": {
+        "accuracy": 0.2267,
+        "accuracy_ci95": [
+          0.18,
+          0.2733
+        ],
+        "macro_f1": 0.2443,
+        "macro_f1_ci95": [
+          0.1954,
+          0.2882
+        ],
+        "predicted": {
+          "SUPPORTS": 25,
+          "REFUTES": 93,
+          "NOT_ENOUGH_INFO": 182
+        }
+      },
+      "verdict_tuned_rule_unanimous": {
+        "accuracy": 0.2616,
+        "accuracy_ci95": [
+          0.1977,
+          0.3314
+        ],
+        "macro_f1": 0.2195,
+        "macro_f1_ci95": [
+          0.1575,
+          0.2865
+        ],
+        "predicted": {
+          "SUPPORTS": 43,
+          "REFUTES": 10,
+          "NOT_ENOUGH_INFO": 119
+        }
+      }
+    },
+    "rule": {
+      "hit@5": {
+        "mean": 0.4448,
+        "ci95": [
+          0.3931,
+          0.5
+        ]
+      },
+      "recall@5": {
+        "mean": 0.2563,
+        "ci95": [
+          0.2201,
+          0.296
+        ]
+      },
+      "verdict_tuned_rule": {
+        "accuracy": 0.2733,
+        "accuracy_ci95": [
+          0.2267,
+          0.3267
+        ],
+        "macro_f1": 0.245,
+        "macro_f1_ci95": [
+          0.1971,
+          0.2974
+        ],
+        "predicted": {
+          "SUPPORTS": 78,
+          "REFUTES": 19,
+          "NOT_ENOUGH_INFO": 203
+        }
+      },
+      "verdict_zero_shot_rule": {
+        "accuracy": 0.2267,
+        "accuracy_ci95": [
+          0.1833,
+          0.2767
+        ],
+        "macro_f1": 0.2421,
+        "macro_f1_ci95": [
+          0.1939,
+          0.2921
+        ],
+        "predicted": {
+          "SUPPORTS": 26,
+          "REFUTES": 95,
+          "NOT_ENOUGH_INFO": 179
+        }
+      },
+      "verdict_tuned_rule_unanimous": {
+        "accuracy": 0.2791,
+        "accuracy_ci95": [
+          0.2151,
+          0.3488
+        ],
+        "macro_f1": 0.227,
+        "macro_f1_ci95": [
+          0.1661,
+          0.2963
+        ],
+        "predicted": {
+          "SUPPORTS": 49,
+          "REFUTES": 11,
+          "NOT_ENOUGH_INFO": 112
+        }
+      }
+    },
+    "model": {
+      "hit@5": {
+        "mean": 0.4448,
+        "ci95": [
+          0.3931,
+          0.5034
+        ]
+      },
+      "recall@5": {
+        "mean": 0.2598,
+        "ci95": [
+          0.223,
+          0.2989
+        ]
+      },
+      "verdict_tuned_rule": {
+        "accuracy": 0.2667,
+        "accuracy_ci95": [
+          0.2167,
+          0.3167
+        ],
+        "macro_f1": 0.2468,
+        "macro_f1_ci95": [
+          0.1956,
+          0.2967
+        ],
+        "predicted": {
+          "SUPPORTS": 65,
+          "REFUTES": 22,
+          "NOT_ENOUGH_INFO": 213
+        }
+      },
+      "verdict_zero_shot_rule": {
+        "accuracy": 0.23,
+        "accuracy_ci95": [
+          0.18,
+          0.2767
+        ],
+        "macro_f1": 0.2471,
+        "macro_f1_ci95": [
+          0.1952,
+          0.2919
+        ],
+        "predicted": {
+          "SUPPORTS": 21,
+          "REFUTES": 95,
+          "NOT_ENOUGH_INFO": 184
+        }
+      },
+      "verdict_tuned_rule_unanimous": {
+        "accuracy": 0.2674,
+        "accuracy_ci95": [
+          0.2035,
+          0.3314
+        ],
+        "macro_f1": 0.2348,
+        "macro_f1_ci95": [
+          0.1679,
+          0.3017
+        ],
+        "predicted": {
+          "SUPPORTS": 43,
+          "REFUTES": 11,
+          "NOT_ENOUGH_INFO": 118
+        }
+      }
+    }
+  },
+  "unanimous_tweets": 172,
+  "differences": {
+    "rule_minus_raw": {
+      "hit@5": {
+        "diff": 0.0241,
+        "ci95": [
+          -0.0103,
+          0.0586
+        ],
+        "significant": false
+      },
+      "recall@5": {
+        "diff": 0.019,
+        "ci95": [
+          0.0011,
+          0.0368
+        ],
+        "significant": true
+      },
+      "macro_f1": {
+        "diff": -0.003,
+        "ci95": [
+          -0.0295,
+          0.0222
+        ],
+        "significant": false
+      }
+    },
+    "model_minus_raw": {
+      "hit@5": {
+        "diff": 0.0241,
+        "ci95": [
+          -0.0138,
+          0.0586
+        ],
+        "significant": false
+      },
+      "recall@5": {
+        "diff": 0.0224,
+        "ci95": [
+          0.0006,
+          0.0454
+        ],
+        "significant": true
+      },
+      "macro_f1": {
+        "diff": -0.0012,
+        "ci95": [
+          -0.0334,
+          0.032
+        ],
+        "significant": false
+      }
+    },
+    "model_minus_rule": {
+      "hit@5": {
+        "diff": 0.0,
+        "ci95": [
+          -0.0172,
+          0.0207
+        ],
+        "significant": false
+      },
+      "recall@5": {
+        "diff": 0.0034,
+        "ci95": [
+          -0.0103,
+          0.0167
+        ],
+        "significant": false
+      },
+      "macro_f1": {
+        "diff": 0.0018,
+        "ci95": [
+          -0.0294,
+          0.0326
+        ],
+        "significant": false
+      }
+    }
+  },
+  "oracle_evidence_rule_input": {
+    "verdict_tuned_rule": {
+      "accuracy": 0.2533,
+      "accuracy_ci95": [
+        0.2033,
+        0.3033
+      ],
+      "macro_f1": 0.2358,
+      "macro_f1_ci95": [
+        0.1811,
+        0.2852
+      ],
+      "predicted": {
+        "SUPPORTS": 41,
+        "REFUTES": 16,
+        "NOT_ENOUGH_INFO": 243
+      }
+    },
+    "verdict_zero_shot_rule": {
+      "accuracy": 0.24,
+      "accuracy_ci95": [
+        0.19,
+        0.2833
+      ],
+      "macro_f1": 0.2601,
+      "macro_f1_ci95": [
+        0.2074,
+        0.3059
+      ],
+      "predicted": {
+        "SUPPORTS": 14,
+        "REFUTES": 70,
+        "NOT_ENOUGH_INFO": 216
+      }
+    },
+    "oracle_minus_retrieved": {
+      "diff": -0.0093,
+      "ci95": [
+        -0.06,
+        0.0393
+      ],
+      "significant": false
+    }
+  },
+  "rule_input_median_max_entailment": 0.0032,
+  "tuned_minus_zero_shot_raw": {
+    "diff": 0.0038,
+    "ci95": [
+      -0.0524,
+      0.055
+    ],
+    "significant": false
+  },
+  "confusion_tuned_raw": {
+    "SUPPORTS": {
+      "SUPPORTS": 49,
+      "REFUTES": 10,
+      "NOT_ENOUGH_INFO": 139
+    },
+    "REFUTES": {
+      "SUPPORTS": 16,
+      "REFUTES": 8,
+      "NOT_ENOUGH_INFO": 42
+    },
+    "NOT_ENOUGH_INFO": {
+      "SUPPORTS": 10,
+      "REFUTES": 2,
+      "NOT_ENOUGH_INFO": 24
+    }
+  }
+}

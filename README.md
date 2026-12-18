@@ -8,9 +8,9 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 12 of 20. The noise experiment is complete on Climate-FEVER, every number with a
-> 95% CI. An error analysis of 50 failures shows the verdict step, not retrieval, is the weak link.
-> The Day 13 health-domain dataset (CoVERT, 300 real COVID-19 tweets) is loaded and checked.
+> **Status:** Day 13 of 20. The noise experiment is complete on Climate-FEVER, every number with a
+> 95% CI. On 300 real COVID-19 tweets, normalization still helps retrieval a little, but the
+> verdict step does not transfer: NLI is the bottleneck, even when it is given the gold evidence.
 > Progress is tracked day by day in [ROADMAP.md](ROADMAP.md).
 
 ## Research question
@@ -24,8 +24,9 @@ model-normalized post) across retrievers (BM25, dense, hybrid) on the Climate-FE
 **Answer so far (synthetic noise on Climate-FEVER, test split):** noise costs the full pipeline
 0.147 hit@5 (from 0.668 to 0.521). The rule normalizer recovers 50% of that loss, and rules plus a
 T5 correction model recover 63%. Typos and hashtags cause most of the loss. The verdict changes
-are not significant, because the verdict step is the weak link even on clean claims. Day 13 checks
-these findings on real COVID-19 tweets.
+are not significant, because the verdict step is the weak link even on clean claims. On real
+COVID-19 tweets (CoVERT) normalization adds a small, significant recall@5 gain (+0.019 rules, +0.022
+rules plus T5), and the verdict step fails to transfer: macro-F1 0.25, below always answering SUPPORTS.
 
 Climate is the case-study domain because Climate-FEVER provides real-world claims with
 annotated evidence. Nothing in the pipeline is specific to climate: a different evidence corpus
@@ -281,6 +282,36 @@ with the first step that went wrong ([docs/error_analysis.md](docs/error_analysi
 - About a third of the sampled failures have a gold label that does not survive reading the
   evidence, so macro-F1 on Climate-FEVER understates the pipeline.
 
+### Real COVID-19 tweets (health-domain transfer)
+
+The full pipeline on the 300 CoVERT tweets, searching the 717 pooled evidence snippets. **Nothing is
+tuned on tweets**: retrieval settings and the verdict rule come from Climate-FEVER dev
+(`results/covert_e2e.json`). Brackets are 95% bootstrap CIs.
+
+| Input | Hit@5 | Recall@5 | Verdict macro-F1 |
+| --- | --- | --- | --- |
+| Raw tweet | 0.421 [0.369, 0.479] | 0.237 [0.202, 0.276] | 0.248 [0.197, 0.298] |
+| Rule-normalized | 0.445 [0.393, 0.500] | 0.256 [0.220, 0.296] | 0.245 [0.197, 0.297] |
+| Model-normalized | 0.445 [0.393, 0.503] | 0.260 [0.223, 0.299] | 0.247 [0.196, 0.297] |
+| Always `SUPPORTS` | | | 0.265 (accuracy 0.660) |
+| Gold evidence given to NLI (oracle) | | | 0.236 [0.181, 0.285] |
+
+- **Normalization helps retrieval on real tweets, but less than on synthetic noise.** Recall@5 rises
+  by 0.019 with rules and 0.022 with rules plus T5, both significant (paired bootstrap); hit@5 gains
+  are not significant. The T5 step adds nothing over rules here (+0.003). Why is not measured; a
+  guess is that these tweets have fewer typos than the synthetic posts.
+- **The verdict step does not transfer.** Macro-F1 is 0.25 in every condition, below always answering
+  `SUPPORTS`. The pipeline answers `NOT_ENOUGH_INFO` for 205 of 300 tweets.
+- **NLI is the bottleneck, not retrieval.** Given each tweet's own gold evidence instead of retrieved
+  passages, macro-F1 is 0.236, no better (difference −0.009, not significant). The median of the
+  highest entailment among a tweet's five passages is 0.003. A likely reason (not yet tested): the
+  hypothesis is the whole tweet, several sentences of claim, opinion and sarcasm, while the NLI model
+  was trained on single-sentence pairs. This matches the Climate-FEVER error analysis.
+- Hit@5 understates retrieval here: gold evidence is only the snippets annotators found for that
+  tweet, and many tweets share a topic (vaccines, masks), so a relevant snippet from another tweet
+  counts as a miss.
+- On the 172 tweets where all three annotators agree, macro-F1 is about the same (0.22 to 0.23).
+
 ## How it works
 
 ```
@@ -316,6 +347,7 @@ with the first step that went wrong ([docs/error_analysis.md](docs/error_analysi
 | `claimlens/noise_eval.py` | Noise experiment end to end: clean vs noisy vs rule-normalized, with paired bootstrap differences |
 | `claimlens/errors.py` | Error analysis: samples 50 test failures, assigns each a stage, counts the hand-labeled causes |
 | `claimlens/covert.py` | Pinned CoVERT download (COVID-19 tweets) with checksum, parsing, snippet corpus, statistics |
+| `claimlens/covert_eval.py` | Health-domain transfer: the pipeline on CoVERT tweets (raw, rule, model), with an oracle-evidence check |
 | `claimlens/e2e.py` | End-to-end verdict evaluation: tunes the rule on dev, reports test results with baselines and CIs |
 | `claimlens/__main__.py` | Command-line interface |
 | `data/sample_corpus.jsonl` | 12 short climate facts for a quick demo without downloads |
@@ -517,6 +549,15 @@ Downloads CoVERT, checks its SHA-256, and writes `results/covert_stats.json`. Th
 intermediate TLS certificate, so Python may refuse the download; the error message then gives a
 `curl` command that works, and the checksum is verified either way.
 
+### Run on real COVID-19 tweets
+
+```bash
+python -m claimlens.covert_eval
+```
+
+Runs the pipeline on the 300 CoVERT tweets in three input conditions (about 5 minutes on CPU, then
+cached) and writes `results/covert_e2e.json`.
+
 ## Running tests
 
 ```bash
@@ -578,4 +619,5 @@ See [ROADMAP.md](ROADMAP.md) for the full 20-day plan with a "done when" check f
 - The sample corpus is tiny and only for demonstration. Real evaluation uses Climate-FEVER.
 - The Climate-FEVER corpus contains only the 5,240 candidate sentences, not all of Wikipedia.
   Retrieval is easier in this closed setting than it would be on the open web.
+- CoVERT has 300 tweets, so its confidence intervals are wide, and 66% of its labels are SUPPORTS.
 - A verdict from ClaimLens is a research output, not a final judgment on truth.
