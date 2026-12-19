@@ -670,7 +670,7 @@ Writes `results/offtopic.json`. The first run takes about 40 minutes on CPU, the
 python -m pytest -q
 ```
 
-The tests also use the T5 correction model (892 MB download). GitHub Actions runs `bootstrap.py` and
+The tests also use the T5 correction model (about 890 MB download). GitHub Actions runs `bootstrap.py` and
 then the tests on Ubuntu with Python 3.10 and 3.12 (`.github/workflows/tests.yml`).
 
 ## Data
