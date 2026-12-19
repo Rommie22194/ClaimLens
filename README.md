@@ -8,7 +8,7 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 14 of 20. The noise experiment is complete on Climate-FEVER, every number with a
+> **Status:** Day 15 of 20. A Streamlit demo runs the full pipeline (`streamlit run app.py`). The noise experiment is complete on Climate-FEVER, every number with a
 > 95% CI. On 300 real COVID-19 tweets the verdict step first failed to transfer; judging each tweet
 > in pieces raised macro-F1 from 0.25 to 0.35, a significant gain, with nothing tuned on tweets. A
 > control showed that sentence boundaries do not matter: random cuts work as well.
@@ -386,6 +386,7 @@ boundaries matter, sentence splits beat random splits.
 | `claimlens/covert_eval.py` | Health-domain transfer: the pipeline on CoVERT tweets (raw, rule, model), with an oracle-evidence check |
 | `claimlens/e2e.py` | End-to-end verdict evaluation: tunes the rule on dev, reports test results with baselines and CIs |
 | `claimlens/__main__.py` | Command-line interface |
+| `app.py` | Streamlit demo |
 | `data/sample_corpus.jsonl` | 12 short climate facts for a quick demo without downloads |
 
 ## Installation
@@ -404,6 +405,22 @@ pip install -r requirements.txt
 ```
 
 ## Usage
+
+### Web demo
+
+```bash
+streamlit run app.py
+```
+
+Paste a post and see the normalized claim, the verdict, and the five passages the verifier read,
+with the cited ones marked. The sidebar picks the corpus (12 sample facts, Climate-FEVER, or
+CoVERT) and the normalizer (rules, rules + T5, or none). It runs the same `check` function as the
+command line. The first check downloads the models. The demo needs about 2 GB of free memory, or about
+3.5 GB with the T5 option; with less, Python can crash while loading a model.
+
+Two of the four example buttons show known failures on purpose (see [Limitations](#limitations)).
+
+### Command line
 
 Retrieve evidence for a noisy post:
 
@@ -652,6 +669,12 @@ See [ROADMAP.md](ROADMAP.md) for the full 20-day plan with a "done when" check f
 ## Limitations
 
 - The rule-based normalizer handles English only.
+- **Off-topic posts can get a verdict.** "my cat learned to open the fridge today" returns `REFUTES`
+  on the sample corpus, because the NLI model gives unrelated passages a contradiction score of
+  0.999. Nothing checks that a passage is relevant before it votes.
+- **A trailing hashtag can flip a verdict.** Adding `#ClimateCrisis` to a post about coral bleaching
+  turns `SUPPORTS` into `NOT_ENOUGH_INFO`: the normalizer keeps the hashtag's words, and entailment
+  falls from 0.999 to 0.002. Both cases are single examples found with the demo, not measured rates.
 - The sample corpus is tiny and only for demonstration. Real evaluation uses Climate-FEVER.
 - The Climate-FEVER corpus contains only the 5,240 candidate sentences, not all of Wikipedia.
   Retrieval is easier in this closed setting than it would be on the open web.

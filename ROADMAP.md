@@ -41,7 +41,7 @@ in an interview.
 
 | Day | Date | Task | Done when |
 | --- | --- | --- | --- |
-| 15 | Dec 28 | Streamlit demo: paste a post, see the verdict, evidence, and normalized claim | `streamlit run app.py` works |
+| 15 ✅ | Dec 28 | Streamlit demo: paste a post, see the verdict, evidence, and normalized claim | `streamlit run app.py` works |
 | 16 | Dec 29 | GitHub Actions CI running `pytest`, plus one-command setup | Green CI badge in README |
 | 17 | Dec 30 | Final README: architecture diagram, results table, screenshots | README reads well for a stranger |
 | 18 | Dec 31 | Technical report (4 pages, ACL style): motivation, method, results, limitations | `docs/report.pdf` |
