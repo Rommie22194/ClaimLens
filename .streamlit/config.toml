@@ -1,0 +1,7 @@
+[server]
+# The file watcher imports every transformers submodule and prints hundreds of harmless tracebacks.
+# Restart the demo to pick up code changes.
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
