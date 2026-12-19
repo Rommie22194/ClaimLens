@@ -60,21 +60,20 @@ The table and findings 1 to 3 were measured before the two fixes in finding 4.
 ## How it works
 
 ```mermaid
-flowchart TD
-    post["Social media post"] --> norm
-    norm["<b>1. Normalize</b><br/>Rules remove links, mentions, emojis and trailing hashtags.<br/>Optional: T5 fixes typos"] --> bm25 & dense
-    corpus[("Evidence corpus")] --> bm25 & dense
-    subgraph retrieve ["2. Retrieve"]
-        bm25["BM25<br/>(words)"] --> fuse
-        dense["e5-small-v2<br/>(meaning)"] --> fuse
-        fuse["Reciprocal Rank Fusion"] --> rerank["Cross-encoder reranks the top 50,<br/>marks off-topic passages"]
-    end
-    rerank -- "top 5 passages" --> nli
-    subgraph verify ["3. Verify"]
-        nli["DeBERTa NLI scores each passage:<br/>entails, contradicts or neutral"] --> rule["Thresholds tuned on dev<br/>give one verdict"]
-    end
-    rule --> out["SUPPORTS, REFUTES or NOT_ENOUGH_INFO<br/>with cited passages"]
+flowchart LR
+    post["Post"] --> norm["<b>1. Normalize</b>"]
+    norm --> ret["<b>2. Retrieve</b>"]
+    corpus[("Evidence<br/>corpus")] --> ret
+    ret -- "top 5" --> ver["<b>3. Verify</b>"]
+    ver --> out["Verdict +<br/>citations"]
 ```
+
+1. **Normalize.** Rules remove links, mentions, emojis and trailing hashtags, and expand slang. Optionally,
+   a T5 model then fixes typos.
+2. **Retrieve.** BM25 matches words and `e5-small-v2` matches meaning. Reciprocal Rank Fusion merges the
+   two rankings, then a cross-encoder reranks the top 50 and marks off-topic passages.
+3. **Verify.** DeBERTa NLI scores whether each of the top 5 passages entails or contradicts the claim.
+   Thresholds tuned on dev turn the scores into one verdict; off-topic passages are not counted.
 
 Every model is small enough to run on a laptop CPU, and no large language model is involved. Nothing
 is specific to climate: a different evidence corpus gives a fact-checker for another topic.
