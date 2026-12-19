@@ -35,7 +35,7 @@ def per_claim(ranked: list[str], gold: tuple[str, ...]) -> tuple[float, float]:
 def build_conditions(claims: list[Claim]) -> dict[str, list[Claim]]:
     """Every input condition, all over the same claims in the same order."""
     def rule(cs):
-        return [replace(c, text=normalize_post(c.text)) for c in cs]
+        return [replace(c, text=normalize_post(c.text, keep_trailing_tags=True)) for c in cs]
 
     def model(cs, tag=""):
         rewrites = model_rewrites(cs, "test", tag)

@@ -14,6 +14,7 @@ Writes results/offtopic.json.
 
 import json
 from dataclasses import replace
+from functools import partial
 
 from claimlens import covert_eval, e2e, noise_eval
 from claimlens.covert import load_covert
@@ -35,6 +36,15 @@ def mark_relevance(judgments: dict[str, list[Judgment]], scores: dict, threshold
     """The same judgments with passages under the threshold marked off topic. Scores: {claim id: {passage id: score}}."""
     return {cid: [replace(j, hit=replace(j.hit, relevant=scores[cid][j.hit.evidence.id] >= threshold)) for j in js]
             for cid, js in judgments.items()}
+
+
+def relevance_scores(reranker: Reranker, posts: list[Claim], judgments: dict, corpus: dict[str, Evidence]) -> dict:
+    """Reranker score of every judged passage: {claim id: {passage id: score}}."""
+    pairs = [(c, j.hit.evidence.id) for c in posts for j in judgments[c.id]]
+    scores: dict = {c.id: {} for c in posts}
+    for (c, eid), s in zip(pairs, reranker.score([(c.text, corpus[eid]) for c, eid in pairs])):
+        scores[c.id][eid] = s
+    return scores
 
 
 def false_verdict_rate(verdicts: list[Verdict]) -> dict:
@@ -60,14 +70,7 @@ def main() -> None:
     tweets, covid = load_covert()
     climate_by_id, covid_by_id = {e.id: e for e in climate}, {e.id: e for e in covid}
     reranker = Reranker(base=None)
-
-    def relevance(posts: list[Claim], judgments: dict, corpus: dict[str, Evidence]) -> dict:
-        pairs = [(c, j.hit.evidence.id) for c in posts for j in judgments[c.id]]
-        scores: dict = {c.id: {} for c in posts}
-        for (c, eid), s in zip(pairs, reranker.score([(c.text, corpus[eid]) for c, eid in pairs])):
-            scores[c.id][eid] = s
-        return scores
-
+    relevance = partial(relevance_scores, reranker)
     f1 = lambda g, p: macro_f1(g, p, LABELS)
 
     dev_all = select_split(claims, "dev")
@@ -86,7 +89,7 @@ def main() -> None:
 
     test_all = select_split(claims, "test")
     off_topic_sets = {
-        "covert_tweets_on_climate": ([replace(c, text=normalize_post(c.text)) for c in tweets], climate, climate_by_id),
+        "covert_tweets_on_climate": ([replace(c, text=normalize_post(c.text, keep_trailing_tags=True)) for c in tweets], climate, climate_by_id),
         "climate_claims_on_covert": (test_all, covid, covid_by_id),
     }
     off_topic = {}

@@ -42,7 +42,7 @@ def model_rewrites(posts: list[Claim], split: str, tag: str = "") -> dict[str, s
     tag = f"-{tag}" if tag else ""
     path = CACHE_DIR / f"rewrites-{split}-noise{NOISE_SEED}{tag}-{REWRITER_REVISION[:8]}.json"
     if not path.exists():
-        texts = Rewriter().rewrite_many([c.text for c in posts])
+        texts = Rewriter(keep_trailing_tags=True).rewrite_many([c.text for c in posts])
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(dict(zip((c.id for c in posts), texts)), ensure_ascii=False), encoding="utf-8")
     return json.loads(path.read_text(encoding="utf-8"))
@@ -53,7 +53,7 @@ def make_conditions(claims: list[Claim], rewrites: dict[str, str] | None = None)
     conditions = {
         "clean": claims,
         "noisy": noisy,
-        "normalized": [replace(c, text=normalize_post(c.text)) for c in noisy],
+        "normalized": [replace(c, text=normalize_post(c.text, keep_trailing_tags=True)) for c in noisy],
     }
     if rewrites is not None:
         conditions["model_normalized"] = [replace(c, text=rewrites[c.id]) for c in noisy]

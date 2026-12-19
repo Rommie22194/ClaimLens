@@ -27,17 +27,17 @@ SELECTION_CLAIMS = 100
 
 class Rewriter:
     def __init__(self, model: str = REWRITER_MODEL, template: str = REWRITER_PREFIX + "{}",
-                 revision: str | None = REWRITER_REVISION):
+                 revision: str | None = REWRITER_REVISION, keep_trailing_tags: bool = False):
         from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
         revision = revision if model == REWRITER_MODEL else None
         self.tokenizer = AutoTokenizer.from_pretrained(model, revision=revision)
         self.model = AutoModelForSeq2SeqLM.from_pretrained(model, revision=revision)
-        self.template = template
+        self.template, self.keep_trailing_tags = template, keep_trailing_tags
 
     def rewrite_many(self, posts: list[str], batch_size: int = 16) -> list[str]:
         """Rule-normalize each post, then let the model correct it. Deterministic (beam search)."""
-        cleaned = [normalize_post(p) for p in posts]
+        cleaned = [normalize_post(p, self.keep_trailing_tags) for p in posts]
         out = []
         for i in range(0, len(cleaned), batch_size):
             batch = [self.template.format(t) for t in cleaned[i:i + batch_size]]
@@ -65,10 +65,10 @@ def compare_on_dev() -> dict:
                   for c, o in zip(sample, outputs)]
         return round(sum(scores) / len(scores), 4)
 
-    rows = [{"normalizer": "rule only", "overlap": overlap([normalize_post(p) for p in noisy])}]
+    rows = [{"normalizer": "rule only", "overlap": overlap([normalize_post(p, keep_trailing_tags=True) for p in noisy])}]
     for model, template in CANDIDATES:
         start = time.time()
-        outputs = Rewriter(model, template).rewrite_many(noisy)
+        outputs = Rewriter(model, template, keep_trailing_tags=True).rewrite_many(noisy)
         rows.append({"normalizer": f"rule + {model}", "prompt": template, "overlap": overlap(outputs),
                      "seconds": round(time.time() - start), "example": outputs[0]})
     return {"split": "dev", "claims": SELECTION_CLAIMS, "noise_seed": 0,

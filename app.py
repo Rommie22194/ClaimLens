@@ -20,11 +20,11 @@ CORPORA = {
     "CoVERT: 717 COVID-19 snippets": lambda: load_covert()[1],
 }
 NORMALIZERS = ("Rules", "Rules + T5 correction", "None (raw post)")
-# The hashtag example is wrong on purpose: it shows a failure described in the README.
+# The last two failed until the trailing-hashtag and off-topic fixes described in the README.
 EXAMPLES = {
     "Coral reefs": "the great barrier reef had mass bleaching from marine heatwaves 😢 https://t.co/x",
     "Sea level": "@user lol sea levels havent risen at all since 1900 🙄 #ClimateHoax",
-    "Failure: hashtag": "the great barrier reef had mass bleaching from marine heatwaves 😢 #ClimateCrisis",
+    "Trailing hashtag": "the great barrier reef had mass bleaching from marine heatwaves 😢 #ClimateCrisis",
     "Off topic": "@user my cat learned to open the fridge today 😹",
 }
 VERDICTS = {

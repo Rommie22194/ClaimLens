@@ -180,7 +180,7 @@ What these numbers say:
   gold passage reaches the five passages NLI reads.
 - **The rule normalizer recovers about half of the retrieval loss** (0.073 of 0.147 hit@5, 0.051 of
   0.117 recall@5). The rest is likely typos and added words (topical hashtags, interjections),
-  which the normalizer cannot undo. Day 11 measures each noise type on its own to test this.
+  which the normalizer could not undo at this point. Day 11 measures each noise type on its own to test this.
 - **The model normalizer recovers more, but only a little more.** It recovers 0.093 of the 0.147
   hit@5 loss (63%), against 0.073 (50%) for the rule normalizer alone. Over the rule normalizer the
   gain is +0.020 hit@5 (not significant) and +0.018 recall@5 (just significant). On text it looked
@@ -382,13 +382,49 @@ What the filter does to on-topic posts (verdict macro-F1):
 
 Full numbers: [results/offtopic.json](results/offtopic.json).
 
+### Trailing hashtags
+
+"... mass bleaching from marine heatwaves #ClimateCrisis" used to become "... marine heatwaves Climate
+Crisis". The extra words are not part of the claim, and entailment fell from 0.999 to 0.002. The
+normalizer now drops hashtags after the end of a post. It keeps them if the word before is a linking
+word ("get vaccinated against #COVID19") or if the post has nothing else.
+
+Three treatments were compared on 414 noisy dev claims, with the selection rule fixed in advance: the
+best mean macro-F1 over hashtag-only and all noise, and the simpler option if the two ways of dropping
+do not differ significantly.
+
+| Treatment (dev) | Mean macro-F1 |
+| --- | --- |
+| Keep the words (before) | 0.423 |
+| **Drop before retrieval and NLI (chosen)** | 0.445 |
+| Drop for NLI only, retrieve with them | 0.448 |
+
+Verdict macro-F1 on the test split and on real tweets, with the off-topic filter on:
+
+| Test set | Keep | Drop | Difference [95% CI] |
+| --- | --- | --- | --- |
+| Climate-FEVER noisy posts, rules | 0.441 | 0.470 | +0.029 [0.000, 0.057], just significant |
+| Climate-FEVER noisy posts, rules + T5 | 0.426 | 0.442 | +0.016 [-0.002, 0.036] |
+| CoVERT tweets, rules | 0.237 | 0.242 | +0.005 [-0.007, 0.022] |
+| CoVERT tweets, rules + T5 | 0.245 | 0.248 | +0.003 [0.000, 0.009] |
+
+- **The gain is in the verdict, not retrieval.** Hit@5 and recall@5 do not change significantly on any
+  test set. The hit@5 gain seen on dev (+0.037 and +0.051) did not hold on test.
+- **The synthetic result is the favorable case.** The noise generator adds topic tags to every post.
+  Only 28 of the 300 real tweets end in hashtags that are dropped, so little can change there. In all
+  28, the removed tags were topics and not part of a sentence (checked by hand).
+- The demo, `search` and `check` drop trailing hashtags. The earlier result tables kept them.
+
+Full numbers: [dev](results/hashtags_dev.json), [test](results/hashtags_test.json).
+
 ## How it works
 
 ```
  social media post
         |
         v
- [1] Normalize      remove URLs, @mentions, emojis; split #CamelCaseHashtags; expand slang
+ [1] Normalize      remove URLs, @mentions, emojis; split #CamelCaseHashtags; expand slang;
+                    drop topic hashtags after the end of the post
         |
         v
  [2] Retrieve       BM25 + dense embeddings, fused by rank, then a cross-encoder reranks the top 50
@@ -407,6 +443,7 @@ Full numbers: [results/offtopic.json](results/offtopic.json).
 | `claimlens/retrieve.py` | Corpus loading, BM25 retrieval, hybrid fusion (RRF), and retriever selection |
 | `claimlens/dense.py` | Dense retrieval with sentence embeddings, cached in `data/cache/` |
 | `claimlens/rerank.py` | Cross-encoder reranking of the top retrieved passages; marks off-topic ones |
+| `claimlens/hashtags.py` | Chooses on dev how to treat trailing hashtags, then tests the choice |
 | `claimlens/offtopic.py` | Tunes the off-topic filter on dev and measures false verdicts on posts from another domain |
 | `claimlens/data.py` | Pinned Climate-FEVER download with checksum, parsing, evidence corpus, dev/test split, statistics |
 | `claimlens/verify.py` | NLI verdict step: per-passage entail / contradict / neutral, combined into a verdict with citations |
@@ -462,7 +499,8 @@ CoVERT) and the normalizer (rules, rules + T5, or none). It runs the same `check
 command line. The first check downloads the models. The demo needs about 2 GB of free memory, or about
 3.5 GB with the T5 option; with less, Python can crash while loading a model.
 
-The "Failure: hashtag" example is wrong on purpose (see [Limitations](#limitations)).
+The "Trailing hashtag" and "Off topic" examples got wrong verdicts until two fixes made with the
+help of this demo (see [Trailing hashtags](#trailing-hashtags) and [Off-topic posts](#off-topic-posts)).
 
 ### Command line
 
@@ -475,12 +513,12 @@ python -m claimlens search "lol volcanoes emit WAY more CO2 than humans 🌋 #Cl
 Output:
 
 ```
-Query: lol volcanoes emit WAY more CO2 than humans Climate Scam
+Query: lol volcanoes emit WAY more CO2 than humans
 
 [1] ev006 (7.11) Volcanoes and CO2
     Volcanoes emit roughly 0.3 to 0.4 billion tonnes of carbon dioxide per year, less than one percent of the emissions produced by human activity.
 
-[2] ev007 (4.16) Scientific consensus
+[2] ev007 (2.08) Scientific consensus
     Multiple studies of peer-reviewed climate research find that over 97 percent of publishing climate scientists agree that recent warming is caused by humans.
 ```
 
@@ -656,6 +694,15 @@ python -m claimlens.covert_eval
 Runs the pipeline on the 300 CoVERT tweets in three input conditions (about 5 minutes on CPU, then
 cached) and writes `results/covert_e2e.json`.
 
+### Compare trailing-hashtag treatments
+
+```bash
+python -m claimlens.hashtags --split dev
+python -m claimlens.hashtags --split test
+```
+
+Writes `results/hashtags_dev.json` (about 17 minutes on CPU) and `results/hashtags_test.json` (about 40).
+
 ### Measure the off-topic filter
 
 ```bash
@@ -727,9 +774,8 @@ See [ROADMAP.md](ROADMAP.md) for the full 20-day plan with a "done when" check f
 - The rule-based normalizer handles English only.
 - The off-topic filter needs reranker scores, so it only works with the default `hybrid+rerank`
   retriever. About 2% of off-topic COVID-19 tweets still get a verdict.
-- **A trailing hashtag can flip a verdict.** Adding `#ClimateCrisis` to a post about coral bleaching
-  turns `SUPPORTS` into `NOT_ENOUGH_INFO`: the normalizer keeps the hashtag's words, and entailment
-  falls from 0.999 to 0.002. This is a single example found with the demo, not a measured rate.
+- The trailing-hashtag rule uses a fixed list of linking words, so it can still cut a hashtag that
+  belongs to the sentence ("scientists study #CoralReefs").
 - The sample corpus is tiny and only for demonstration. Real evaluation uses Climate-FEVER.
 - The Climate-FEVER corpus contains only the 5,240 candidate sentences, not all of Wikipedia.
   Retrieval is easier in this closed setting than it would be on the open web.

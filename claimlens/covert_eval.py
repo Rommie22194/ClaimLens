@@ -40,7 +40,7 @@ def model_rewrites(claims: list[Claim]) -> dict[str, str]:
 
     path = CACHE_DIR / f"rewrites-covert-{COVERT_SHA256[:8]}-{REWRITER_REVISION[:8]}.json"
     if not path.exists():
-        texts = Rewriter().rewrite_many([c.text for c in claims])
+        texts = Rewriter(keep_trailing_tags=True).rewrite_many([c.text for c in claims])
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(dict(zip((c.id for c in claims), texts)), ensure_ascii=False), encoding="utf-8")
     return json.loads(path.read_text(encoding="utf-8"))
@@ -49,7 +49,7 @@ def model_rewrites(claims: list[Claim]) -> dict[str, str]:
 def make_conditions(claims: list[Claim], rewrites: dict[str, str]) -> dict[str, list[Claim]]:
     return {
         "raw": claims,
-        "rule": [replace(c, text=normalize_post(c.text)) for c in claims],
+        "rule": [replace(c, text=normalize_post(c.text, keep_trailing_tags=True)) for c in claims],
         "model": [replace(c, text=rewrites[c.id]) for c in claims],
     }
 

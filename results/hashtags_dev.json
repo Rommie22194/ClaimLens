@@ -1,0 +1,134 @@
+{
+  "split": "dev",
+  "claims": 414,
+  "noise_seed": 0,
+  "mean_macro_f1": {
+    "keep": 0.4225,
+    "drop": 0.4454,
+    "drop_nli": 0.4476
+  },
+  "noises": {
+    "hashtag_only": {
+      "posts_changed_by_drop": 414,
+      "treatments": {
+        "keep": {
+          "macro_f1": 0.437,
+          "hit@5": 0.6176,
+          "recall@5": 0.3912,
+          "predicted": {
+            "SUPPORTS": 85,
+            "REFUTES": 78,
+            "NOT_ENOUGH_INFO": 251
+          }
+        },
+        "drop": {
+          "macro_f1": 0.444,
+          "hit@5": 0.6544,
+          "recall@5": 0.4346,
+          "predicted": {
+            "SUPPORTS": 100,
+            "REFUTES": 88,
+            "NOT_ENOUGH_INFO": 226
+          }
+        },
+        "drop_nli": {
+          "macro_f1": 0.4571,
+          "hit@5": 0.6176,
+          "recall@5": 0.3912,
+          "predicted": {
+            "SUPPORTS": 96,
+            "REFUTES": 82,
+            "NOT_ENOUGH_INFO": 236
+          }
+        }
+      },
+      "macro_f1_differences": {
+        "drop_minus_keep": {
+          "diff": 0.0071,
+          "ci95": [
+            -0.0265,
+            0.0424
+          ],
+          "significant": false
+        },
+        "drop_nli_minus_keep": {
+          "diff": 0.0201,
+          "ci95": [
+            -0.0136,
+            0.0543
+          ],
+          "significant": false
+        },
+        "drop_minus_drop_nli": {
+          "diff": -0.0131,
+          "ci95": [
+            -0.0292,
+            0.0037
+          ],
+          "significant": false
+        }
+      }
+    },
+    "all_noise": {
+      "posts_changed_by_drop": 413,
+      "treatments": {
+        "keep": {
+          "macro_f1": 0.4081,
+          "hit@5": 0.5221,
+          "recall@5": 0.3499,
+          "predicted": {
+            "SUPPORTS": 104,
+            "REFUTES": 66,
+            "NOT_ENOUGH_INFO": 244
+          }
+        },
+        "drop": {
+          "macro_f1": 0.4467,
+          "hit@5": 0.5735,
+          "recall@5": 0.375,
+          "predicted": {
+            "SUPPORTS": 98,
+            "REFUTES": 73,
+            "NOT_ENOUGH_INFO": 243
+          }
+        },
+        "drop_nli": {
+          "macro_f1": 0.4382,
+          "hit@5": 0.5221,
+          "recall@5": 0.3499,
+          "predicted": {
+            "SUPPORTS": 105,
+            "REFUTES": 76,
+            "NOT_ENOUGH_INFO": 233
+          }
+        }
+      },
+      "macro_f1_differences": {
+        "drop_minus_keep": {
+          "diff": 0.0385,
+          "ci95": [
+            -0.0053,
+            0.0758
+          ],
+          "significant": false
+        },
+        "drop_nli_minus_keep": {
+          "diff": 0.03,
+          "ci95": [
+            -0.0058,
+            0.0642
+          ],
+          "significant": false
+        },
+        "drop_minus_drop_nli": {
+          "diff": 0.0085,
+          "ci95": [
+            -0.0194,
+            0.0356
+          ],
+          "significant": false
+        }
+      }
+    }
+  }
+}
