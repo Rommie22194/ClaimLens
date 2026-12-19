@@ -1,5 +1,7 @@
 # ClaimLens
 
+[![tests](https://github.com/Rommie22194/ClaimLens/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Rommie22194/ClaimLens/actions/workflows/tests.yml)
+
 **Retrieval-augmented fact-checking of social media posts, with every verdict grounded in cited evidence.**
 
 Social media posts are short, noisy, and full of hashtags, emojis, slang, and links.
@@ -8,7 +10,7 @@ on clean, well-written claims. ClaimLens takes a raw post, turns it into a check
 retrieves evidence, and returns a verdict (`SUPPORTS`, `REFUTES`, or `NOT_ENOUGH_INFO`) with the
 evidence it used, so every answer can be traced back to a source.
 
-> **Status:** Day 15 of 20. A Streamlit demo runs the full pipeline (`streamlit run app.py`). The noise experiment is complete on Climate-FEVER, every number with a
+> **Status:** Day 16 of 20. Setup is one command, and CI runs it and the tests on every push. A Streamlit demo runs the full pipeline (`streamlit run app.py`). The noise experiment is complete on Climate-FEVER, every number with a
 > 95% CI. On 300 real COVID-19 tweets the verdict step first failed to transfer; judging each tweet
 > in pieces raised macro-F1 from 0.25 to 0.35, a significant gain, with nothing tuned on tweets. A
 > control showed that sentence boundaries do not matter: random cuts work as well.
@@ -420,6 +422,7 @@ Full numbers: [results/offtopic.json](results/offtopic.json).
 | `claimlens/e2e.py` | End-to-end verdict evaluation: tunes the rule on dev, reports test results with baselines and CIs |
 | `claimlens/__main__.py` | Command-line interface |
 | `app.py` | Streamlit demo |
+| `bootstrap.py` | One-command setup |
 | `data/sample_corpus.jsonl` | 12 short climate facts for a quick demo without downloads |
 
 ## Installation
@@ -429,12 +432,20 @@ Requires Python 3.10 or newer.
 ```bash
 git clone https://github.com/Rommie22194/ClaimLens.git
 cd ClaimLens
-python -m venv .venv
+python bootstrap.py
+```
+
+This creates `.venv`, installs the requirements, and checks one sample post to prove the install
+works. It took 5 minutes on a Windows laptop with the models already downloaded; the first run also
+downloads about 800 MB of models. Skip the check with `--no-check`.
+
+The commands below expect the environment to be active:
+
+```bash
 # Windows
 .venv\Scripts\activate
 # macOS / Linux
 source .venv/bin/activate
-pip install -r requirements.txt
 ```
 
 ## Usage
@@ -658,6 +669,9 @@ Writes `results/offtopic.json`. The first run takes about 40 minutes on CPU, the
 ```bash
 python -m pytest -q
 ```
+
+The tests also use the T5 correction model (892 MB download). GitHub Actions runs `bootstrap.py` and
+then the tests on Ubuntu with Python 3.10 and 3.12 (`.github/workflows/tests.yml`).
 
 ## Data
 

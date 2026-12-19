@@ -1,0 +1,38 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    env:
+      # CPU-only torch: the default Linux build pulls in several GB of CUDA libraries.
+      PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Cache Hugging Face models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ hashFiles('claimlens/dense.py', 'claimlens/rerank.py', 'claimlens/verify.py', 'claimlens/rewrite.py') }}
+          restore-keys: hf-
+      - name: Set up with the one-command script
+        run: python bootstrap.py
+      - name: Run the tests
+        run: .venv/bin/python -m pytest -q
