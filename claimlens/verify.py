@@ -11,7 +11,7 @@ TOP_K = 5
 class Rule:
     """How per-passage NLI probabilities become one verdict.
 
-    Only the first `top_m` retrieved passages vote. A passage supports the claim if its entailment
+    Only relevant passages among the first `top_m` retrieved vote. A passage supports the claim if its entailment
     reaches `support`, and refutes it if its contradiction reaches `refute`. Separate thresholds
     let the rule demand more confidence for REFUTES, which zero-shot NLI over-predicts.
     """
@@ -34,7 +34,8 @@ def decide(judgments: list[Judgment], rule: Rule = RULE) -> tuple[Verdict, tuple
     passage above threshold, the more confident one wins. Every passage above the winning
     label's threshold is cited.
     """
-    voters = judgments[: rule.top_m]
+    # NLI is trained on related pairs and calls unrelated ones contradictions, so relevance is checked first.
+    voters = [j for j in judgments[: rule.top_m] if j.hit.relevant]
     support = max((j.entailment for j in voters), default=0.0)
     refute = max((j.contradiction for j in voters), default=0.0)
     options = []

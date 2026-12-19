@@ -348,6 +348,38 @@ boundaries matter, sentence splits beat random splits.
   the thresholds, or one piece per tweet of matched length, would tell them apart.
 - The verdict is still far from Climate-FEVER (0.438): `REFUTES` is predicted 70 times but right 22 times.
 
+### Off-topic posts
+
+NLI models are trained on related sentence pairs, and this one calls unrelated pairs contradictions:
+"my cat learned to open the fridge today" was `REFUTES` with a score of 0.999. A filter now stops a
+passage from voting when the reranker scores it under -5. The threshold was tuned on Climate-FEVER dev
+for macro-F1 and keeps 98% of the retrieved gold passages there. No off-topic post was used to tune it.
+
+To measure it, posts were checked against the wrong corpus, where `NOT_ENOUGH_INFO` is the only right
+answer. False verdicts are all other answers.
+
+| Off-topic posts | False verdicts before | After | Difference [95% CI] |
+| --- | --- | --- | --- |
+| 300 COVID-19 tweets on the climate corpus | 20.0% | 2.0% | -18.0 points [-22.3, -14.0] |
+| 1,075 climate claims on the COVID-19 corpus | 21.6% | 0.7% | -20.9 points [-23.4, -18.5] |
+
+What the filter does to on-topic posts (verdict macro-F1):
+
+| Test set | Before | After | Difference [95% CI] |
+| --- | --- | --- | --- |
+| Climate-FEVER, clean | 0.438 | 0.448 | +0.010 [0.003, 0.018], significant |
+| Climate-FEVER, noisy | 0.407 | 0.418 | +0.011 [-0.021, 0.042] |
+| Climate-FEVER, rule normalizer | 0.432 | 0.441 | +0.010 [-0.008, 0.026] |
+| Climate-FEVER, rule + T5 | 0.413 | 0.426 | +0.013 [0.001, 0.024], significant |
+| CoVERT tweets, rule normalizer | 0.245 | 0.237 | -0.008 [-0.019, 0.003] |
+
+- No on-topic set gets significantly worse, but all three CoVERT conditions drop slightly (-0.001 to -0.015).
+- These off-topic posts come from a different domain, which is the easy case. A climate post whose
+  exact claim is missing from the corpus is harder, and this test does not cover it.
+- The demo and `check` use the filter. The other result tables in this README were measured without it.
+
+Full numbers: [results/offtopic.json](results/offtopic.json).
+
 ## How it works
 
 ```
@@ -372,7 +404,8 @@ boundaries matter, sentence splits beat random splits.
 | `claimlens/normalize.py` | Rule-based cleanup of noisy social media text |
 | `claimlens/retrieve.py` | Corpus loading, BM25 retrieval, hybrid fusion (RRF), and retriever selection |
 | `claimlens/dense.py` | Dense retrieval with sentence embeddings, cached in `data/cache/` |
-| `claimlens/rerank.py` | Cross-encoder reranking of the top retrieved passages |
+| `claimlens/rerank.py` | Cross-encoder reranking of the top retrieved passages; marks off-topic ones |
+| `claimlens/offtopic.py` | Tunes the off-topic filter on dev and measures false verdicts on posts from another domain |
 | `claimlens/data.py` | Pinned Climate-FEVER download with checksum, parsing, evidence corpus, dev/test split, statistics |
 | `claimlens/verify.py` | NLI verdict step: per-passage entail / contradict / neutral, combined into a verdict with citations |
 | `claimlens/evaluate.py` | Retrieval metrics (Recall@k, MRR) and the evaluation command |
@@ -418,7 +451,7 @@ CoVERT) and the normalizer (rules, rules + T5, or none). It runs the same `check
 command line. The first check downloads the models. The demo needs about 2 GB of free memory, or about
 3.5 GB with the T5 option; with less, Python can crash while loading a model.
 
-Two of the four example buttons show known failures on purpose (see [Limitations](#limitations)).
+The "Failure: hashtag" example is wrong on purpose (see [Limitations](#limitations)).
 
 ### Command line
 
@@ -479,7 +512,8 @@ Evidence read (E = entails, C = contradicts, N = neutral):
 passages (premise) against the claim (hypothesis) and outputs probabilities for entailment,
 contradiction and neutral. The label order is read from the model config, not assumed.
 
-A rule turns these into one verdict. Only the first `top_m` passages vote. A passage supports the
+A rule turns these into one verdict. Only the first `top_m` passages vote, and only those
+the reranker scores at -5 or higher (see [Off-topic posts](#off-topic-posts)). A passage supports the
 claim if its entailment reaches the support threshold, and refutes it if its contradiction reaches
 the refute threshold. If neither happens, the verdict is `NOT_ENOUGH_INFO`; if both do, the more
 confident label wins. Passages above the winning threshold are cited.
@@ -611,6 +645,14 @@ python -m claimlens.covert_eval
 Runs the pipeline on the 300 CoVERT tweets in three input conditions (about 5 minutes on CPU, then
 cached) and writes `results/covert_e2e.json`.
 
+### Measure the off-topic filter
+
+```bash
+python -m claimlens.offtopic
+```
+
+Writes `results/offtopic.json`. The first run takes about 40 minutes on CPU, then it is cached.
+
 ## Running tests
 
 ```bash
@@ -669,12 +711,11 @@ See [ROADMAP.md](ROADMAP.md) for the full 20-day plan with a "done when" check f
 ## Limitations
 
 - The rule-based normalizer handles English only.
-- **Off-topic posts can get a verdict.** "my cat learned to open the fridge today" returns `REFUTES`
-  on the sample corpus, because the NLI model gives unrelated passages a contradiction score of
-  0.999. Nothing checks that a passage is relevant before it votes.
+- The off-topic filter needs reranker scores, so it only works with the default `hybrid+rerank`
+  retriever. About 2% of off-topic COVID-19 tweets still get a verdict.
 - **A trailing hashtag can flip a verdict.** Adding `#ClimateCrisis` to a post about coral bleaching
   turns `SUPPORTS` into `NOT_ENOUGH_INFO`: the normalizer keeps the hashtag's words, and entailment
-  falls from 0.999 to 0.002. Both cases are single examples found with the demo, not measured rates.
+  falls from 0.999 to 0.002. This is a single example found with the demo, not a measured rate.
 - The sample corpus is tiny and only for demonstration. Real evaluation uses Climate-FEVER.
 - The Climate-FEVER corpus contains only the 5,240 candidate sentences, not all of Wikipedia.
   Retrieval is easier in this closed setting than it would be on the open web.

@@ -1,0 +1,465 @@
+{
+  "min_relevance": -5,
+  "tuned_on": "Climate-FEVER dev, macro-F1, verdict rule fixed; no off-topic posts",
+  "rule": {
+    "support": 0.02,
+    "refute": 0.995,
+    "top_m": 5
+  },
+  "tuning_dev": [
+    {
+      "threshold": null,
+      "macro_f1": 0.4515,
+      "gold_kept": 1.0
+    },
+    {
+      "threshold": -8,
+      "macro_f1": 0.4515,
+      "gold_kept": 0.9966
+    },
+    {
+      "threshold": -7,
+      "macro_f1": 0.4516,
+      "gold_kept": 0.9966
+    },
+    {
+      "threshold": -6,
+      "macro_f1": 0.4541,
+      "gold_kept": 0.9863
+    },
+    {
+      "threshold": -5,
+      "macro_f1": 0.4576,
+      "gold_kept": 0.9794
+    },
+    {
+      "threshold": -4,
+      "macro_f1": 0.4445,
+      "gold_kept": 0.9656
+    },
+    {
+      "threshold": -3,
+      "macro_f1": 0.4499,
+      "gold_kept": 0.9381
+    },
+    {
+      "threshold": -2,
+      "macro_f1": 0.4572,
+      "gold_kept": 0.8935
+    },
+    {
+      "threshold": -1,
+      "macro_f1": 0.4389,
+      "gold_kept": 0.8247
+    },
+    {
+      "threshold": 0,
+      "macro_f1": 0.4335,
+      "gold_kept": 0.732
+    },
+    {
+      "threshold": 1,
+      "macro_f1": 0.4261,
+      "gold_kept": 0.6529
+    },
+    {
+      "threshold": 2,
+      "macro_f1": 0.4113,
+      "gold_kept": 0.5361
+    },
+    {
+      "threshold": 3,
+      "macro_f1": 0.3673,
+      "gold_kept": 0.3952
+    }
+  ],
+  "off_topic": {
+    "covert_tweets_on_climate": {
+      "posts": 300,
+      "no_filter": {
+        "mean": 0.2,
+        "ci95": [
+          0.1567,
+          0.2433
+        ],
+        "predicted": {
+          "SUPPORTS": 23,
+          "REFUTES": 37,
+          "NOT_ENOUGH_INFO": 240
+        }
+      },
+      "filter": {
+        "mean": 0.02,
+        "ci95": [
+          0.0067,
+          0.0367
+        ],
+        "predicted": {
+          "SUPPORTS": 4,
+          "REFUTES": 2,
+          "NOT_ENOUGH_INFO": 294
+        }
+      },
+      "difference": {
+        "diff": -0.18,
+        "ci95": [
+          -0.2233,
+          -0.14
+        ],
+        "significant": true
+      }
+    },
+    "climate_claims_on_covert": {
+      "posts": 1075,
+      "no_filter": {
+        "mean": 0.2158,
+        "ci95": [
+          0.1916,
+          0.2419
+        ],
+        "predicted": {
+          "SUPPORTS": 34,
+          "REFUTES": 198,
+          "NOT_ENOUGH_INFO": 843
+        }
+      },
+      "filter": {
+        "mean": 0.0065,
+        "ci95": [
+          0.0019,
+          0.0112
+        ],
+        "predicted": {
+          "SUPPORTS": 3,
+          "REFUTES": 4,
+          "NOT_ENOUGH_INFO": 1068
+        }
+      },
+      "difference": {
+        "diff": -0.2093,
+        "ci95": [
+          -0.2344,
+          -0.1851
+        ],
+        "significant": true
+      }
+    }
+  },
+  "on_topic": {
+    "climate_test_clean": {
+      "posts": 967,
+      "no_filter": {
+        "accuracy": 0.4447,
+        "accuracy_ci95": [
+          0.4157,
+          0.4757
+        ],
+        "macro_f1": 0.4376,
+        "macro_f1_ci95": [
+          0.4063,
+          0.4704
+        ],
+        "predicted": {
+          "SUPPORTS": 247,
+          "REFUTES": 251,
+          "NOT_ENOUGH_INFO": 469
+        }
+      },
+      "filter": {
+        "accuracy": 0.456,
+        "accuracy_ci95": [
+          0.425,
+          0.4881
+        ],
+        "macro_f1": 0.4478,
+        "macro_f1_ci95": [
+          0.4163,
+          0.4799
+        ],
+        "predicted": {
+          "SUPPORTS": 244,
+          "REFUTES": 235,
+          "NOT_ENOUGH_INFO": 488
+        }
+      },
+      "macro_f1_difference": {
+        "diff": 0.0102,
+        "ci95": [
+          0.0027,
+          0.0175
+        ],
+        "significant": true
+      }
+    },
+    "climate_test_noisy": {
+      "posts": 967,
+      "no_filter": {
+        "accuracy": 0.455,
+        "accuracy_ci95": [
+          0.424,
+          0.486
+        ],
+        "macro_f1": 0.4068,
+        "macro_f1_ci95": [
+          0.3757,
+          0.4373
+        ],
+        "predicted": {
+          "SUPPORTS": 579,
+          "REFUTES": 216,
+          "NOT_ENOUGH_INFO": 172
+        }
+      },
+      "filter": {
+        "accuracy": 0.4654,
+        "accuracy_ci95": [
+          0.4333,
+          0.4953
+        ],
+        "macro_f1": 0.4179,
+        "macro_f1_ci95": [
+          0.3857,
+          0.4493
+        ],
+        "predicted": {
+          "SUPPORTS": 309,
+          "REFUTES": 99,
+          "NOT_ENOUGH_INFO": 559
+        }
+      },
+      "macro_f1_difference": {
+        "diff": 0.0111,
+        "ci95": [
+          -0.0206,
+          0.042
+        ],
+        "significant": false
+      }
+    },
+    "climate_test_normalized": {
+      "posts": 967,
+      "no_filter": {
+        "accuracy": 0.4385,
+        "accuracy_ci95": [
+          0.4074,
+          0.4726
+        ],
+        "macro_f1": 0.4316,
+        "macro_f1_ci95": [
+          0.4,
+          0.466
+        ],
+        "predicted": {
+          "SUPPORTS": 280,
+          "REFUTES": 236,
+          "NOT_ENOUGH_INFO": 451
+        }
+      },
+      "filter": {
+        "accuracy": 0.4571,
+        "accuracy_ci95": [
+          0.4261,
+          0.4922
+        ],
+        "macro_f1": 0.4412,
+        "macro_f1_ci95": [
+          0.4069,
+          0.4773
+        ],
+        "predicted": {
+          "SUPPORTS": 223,
+          "REFUTES": 193,
+          "NOT_ENOUGH_INFO": 551
+        }
+      },
+      "macro_f1_difference": {
+        "diff": 0.0096,
+        "ci95": [
+          -0.0078,
+          0.0261
+        ],
+        "significant": false
+      }
+    },
+    "climate_test_model_normalized": {
+      "posts": 967,
+      "no_filter": {
+        "accuracy": 0.4209,
+        "accuracy_ci95": [
+          0.3909,
+          0.4519
+        ],
+        "macro_f1": 0.4127,
+        "macro_f1_ci95": [
+          0.38,
+          0.4433
+        ],
+        "predicted": {
+          "SUPPORTS": 258,
+          "REFUTES": 277,
+          "NOT_ENOUGH_INFO": 432
+        }
+      },
+      "filter": {
+        "accuracy": 0.4374,
+        "accuracy_ci95": [
+          0.4054,
+          0.4705
+        ],
+        "macro_f1": 0.4258,
+        "macro_f1_ci95": [
+          0.3928,
+          0.4589
+        ],
+        "predicted": {
+          "SUPPORTS": 242,
+          "REFUTES": 253,
+          "NOT_ENOUGH_INFO": 472
+        }
+      },
+      "macro_f1_difference": {
+        "diff": 0.0132,
+        "ci95": [
+          0.0014,
+          0.0242
+        ],
+        "significant": true
+      }
+    },
+    "covert_raw": {
+      "posts": 300,
+      "no_filter": {
+        "accuracy": 0.27,
+        "accuracy_ci95": [
+          0.2233,
+          0.32
+        ],
+        "macro_f1": 0.2481,
+        "macro_f1_ci95": [
+          0.1974,
+          0.2984
+        ],
+        "predicted": {
+          "SUPPORTS": 75,
+          "REFUTES": 20,
+          "NOT_ENOUGH_INFO": 205
+        }
+      },
+      "filter": {
+        "accuracy": 0.2533,
+        "accuracy_ci95": [
+          0.2067,
+          0.3067
+        ],
+        "macro_f1": 0.2336,
+        "macro_f1_ci95": [
+          0.1855,
+          0.2856
+        ],
+        "predicted": {
+          "SUPPORTS": 64,
+          "REFUTES": 17,
+          "NOT_ENOUGH_INFO": 219
+        }
+      },
+      "macro_f1_difference": {
+        "diff": -0.0145,
+        "ci95": [
+          -0.0356,
+          0.0037
+        ],
+        "significant": false
+      }
+    },
+    "covert_rule": {
+      "posts": 300,
+      "no_filter": {
+        "accuracy": 0.2733,
+        "accuracy_ci95": [
+          0.2267,
+          0.3267
+        ],
+        "macro_f1": 0.245,
+        "macro_f1_ci95": [
+          0.1971,
+          0.2974
+        ],
+        "predicted": {
+          "SUPPORTS": 78,
+          "REFUTES": 19,
+          "NOT_ENOUGH_INFO": 203
+        }
+      },
+      "filter": {
+        "accuracy": 0.26,
+        "accuracy_ci95": [
+          0.2133,
+          0.3133
+        ],
+        "macro_f1": 0.2372,
+        "macro_f1_ci95": [
+          0.1887,
+          0.2895
+        ],
+        "predicted": {
+          "SUPPORTS": 70,
+          "REFUTES": 18,
+          "NOT_ENOUGH_INFO": 212
+        }
+      },
+      "macro_f1_difference": {
+        "diff": -0.0078,
+        "ci95": [
+          -0.0194,
+          0.0031
+        ],
+        "significant": false
+      }
+    },
+    "covert_model": {
+      "posts": 300,
+      "no_filter": {
+        "accuracy": 0.2667,
+        "accuracy_ci95": [
+          0.2167,
+          0.3167
+        ],
+        "macro_f1": 0.2468,
+        "macro_f1_ci95": [
+          0.1956,
+          0.2967
+        ],
+        "predicted": {
+          "SUPPORTS": 65,
+          "REFUTES": 22,
+          "NOT_ENOUGH_INFO": 213
+        }
+      },
+      "filter": {
+        "accuracy": 0.2633,
+        "accuracy_ci95": [
+          0.2133,
+          0.3133
+        ],
+        "macro_f1": 0.2454,
+        "macro_f1_ci95": [
+          0.1945,
+          0.2961
+        ],
+        "predicted": {
+          "SUPPORTS": 61,
+          "REFUTES": 21,
+          "NOT_ENOUGH_INFO": 218
+        }
+      },
+      "macro_f1_difference": {
+        "diff": -0.0014,
+        "ci95": [
+          -0.0069,
+          0.0018
+        ],
+        "significant": false
+      }
+    }
+  }
+}

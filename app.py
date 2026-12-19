@@ -20,12 +20,12 @@ CORPORA = {
     "CoVERT: 717 COVID-19 snippets": lambda: load_covert()[1],
 }
 NORMALIZERS = ("Rules", "Rules + T5 correction", "None (raw post)")
-# The last two are wrong on purpose: they show failures described in the README.
+# The hashtag example is wrong on purpose: it shows a failure described in the README.
 EXAMPLES = {
     "Coral reefs": "the great barrier reef had mass bleaching from marine heatwaves 😢 https://t.co/x",
     "Sea level": "@user lol sea levels havent risen at all since 1900 🙄 #ClimateHoax",
     "Failure: hashtag": "the great barrier reef had mass bleaching from marine heatwaves 😢 #ClimateCrisis",
-    "Failure: off topic": "@user my cat learned to open the fridge today 😹",
+    "Off topic": "@user my cat learned to open the fridge today 😹",
 }
 VERDICTS = {
     Verdict.SUPPORTS: (st.success, "The NLI model reads the cited evidence as supporting this post."),
@@ -86,7 +86,8 @@ def show(result: CheckResult, corpus_name: str) -> None:
             # st.text, not markdown: passages and posts are other people's text.
             st.text(("Cited: " if j.hit.evidence.id in cited else "") + f"{j.hit.evidence.id} | {j.hit.evidence.title}")
             st.text(j.hit.evidence.text)
-            st.caption(f"Entails {j.entailment:.3f} · Contradicts {j.contradiction:.3f} · Neutral {j.neutral:.3f}")
+            st.caption(f"Entails {j.entailment:.3f} · Contradicts {j.contradiction:.3f} · Neutral {j.neutral:.3f}"
+                       + ("" if j.hit.relevant else " · Off topic, not counted"))
 
 
 def main() -> None:
@@ -98,7 +99,7 @@ def main() -> None:
         corpus_name = st.selectbox("Evidence corpus", list(CORPORA), key="corpus", on_change=clear_result)
         normalizer = st.radio("Normalizer", NORMALIZERS, key="normalizer", on_change=clear_result)
         st.caption("The first check with a new corpus or model downloads and indexes it, which can take minutes.")
-        st.warning("Research demo, often wrong: verdict macro-F1 is 0.44 on Climate-FEVER and 0.25 on "
+        st.warning("Research demo, often wrong: verdict macro-F1 is 0.45 on Climate-FEVER and 0.24 on "
                    "real COVID-19 tweets. Read the evidence, not only the verdict.")
 
     for column, (name, post) in zip(st.columns(len(EXAMPLES)), EXAMPLES.items()):

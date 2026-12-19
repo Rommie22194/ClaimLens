@@ -57,3 +57,10 @@ def test_only_top_m_passages_vote():
     verdict, cited = decide(judgments, Rule(top_m=1))
     assert verdict is Verdict.SUPPORTS
     assert [e.id for e in cited] == ["a"]
+
+
+def test_off_topic_passages_cannot_vote():
+    off_topic = Judgment(Hit(Evidence("a", "", ""), -9.0, relevant=False), 0.0, 0.999, 0.001)
+    assert decide([off_topic]) == (Verdict.NOT_ENOUGH_INFO, ())
+    verdict, cited = decide([off_topic, _j("b", 0.9, 0.0)])
+    assert verdict is Verdict.SUPPORTS and [e.id for e in cited] == ["b"]

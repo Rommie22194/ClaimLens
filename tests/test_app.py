@@ -35,6 +35,15 @@ def test_post_gets_a_verdict_with_cited_evidence():
     assert not at.success and not at.text
 
 
+def test_off_topic_example_gets_no_verdict():
+    at = _app()
+    next(b for b in at.button if b.label == "Off topic").click().run()
+    at.button(key="check").click().run()
+    assert not at.exception
+    assert not at.success and not at.error
+    assert "NOT_ENOUGH_INFO" in at.info[0].value
+
+
 def test_empty_post_asks_for_input_instead_of_a_verdict():
     at = _app()
     at.button(key="check").click().run()

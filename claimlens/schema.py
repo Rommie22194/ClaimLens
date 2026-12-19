@@ -20,6 +20,8 @@ class Evidence:
 class Hit:
     evidence: Evidence
     score: float
+    # False when the reranker scores the passage as off topic. It is still shown, but it cannot vote.
+    relevant: bool = True
 
 
 @dataclass(frozen=True)

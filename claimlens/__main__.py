@@ -59,7 +59,8 @@ def run_check(args) -> None:
     print("Evidence read (E = entails, C = contradicts, N = neutral):")
     for j in result.judgments:
         mark = "*" if j.hit.evidence.id in cited else " "
-        print(f" {mark} {j.hit.evidence.id}  E {j.entailment:.2f}  C {j.contradiction:.2f}  N {j.neutral:.2f}")
+        ignored = "" if j.hit.relevant else "  (off topic, not counted)"
+        print(f" {mark} {j.hit.evidence.id}  E {j.entailment:.2f}  C {j.contradiction:.2f}  N {j.neutral:.2f}{ignored}")
         print(f"     {j.hit.evidence.text}")
     print("\n* = cited as the reason for the verdict" if cited else "\nNo passage settles the claim.")
 
