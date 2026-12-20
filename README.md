@@ -54,6 +54,7 @@ claims). Macro-F1 scores the verdict (967 claims). Brackets are 95% bootstrap co
    significant), with no significant change on real tweets.
 
 The table and findings 1 to 3 were measured before the two fixes in finding 4.
+The [4-page report](docs/report.pdf) tells the whole story,
 [docs/results.md](docs/results.md) has every table, interval and negative result, and
 [docs/error_analysis.md](docs/error_analysis.md) looks at 50 wrong verdicts one by one.
 
@@ -164,7 +165,7 @@ Evidence read (E = entails, C = contradicts, N = neutral):
 | `claimlens/evaluate.py`, `e2e.py`, `tune.py` | Metrics, bootstrap intervals, tuning on dev |
 | `claimlens/noise_eval.py`, `ablation.py`, `covert_eval.py`, `offtopic.py`, `hashtags.py`, `errors.py` | One script per experiment |
 | `results/` | Output of every experiment, as JSON |
-| `docs/` | [Detailed results](docs/results.md), [how to reproduce them](docs/reproduce.md), [error analysis](docs/error_analysis.md) |
+| `docs/` | [Report](docs/report.pdf), [detailed results](docs/results.md), [how to reproduce them](docs/reproduce.md), [error analysis](docs/error_analysis.md) |
 
 Run the tests with `python -m pytest -q` (downloads the T5 model too). CI runs the setup script and the
 tests on Python 3.10 and 3.12 for every push.

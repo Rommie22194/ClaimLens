@@ -135,6 +135,16 @@ python -m claimlens.offtopic
 
 Writes `results/offtopic.json`. The first run takes about 40 minutes on CPU, then it is cached.
 
+## Build the report
+
+```bash
+tectonic -X compile docs/report/report.tex --outdir docs
+```
+
+Writes `docs/report.pdf`. [Tectonic](https://tectonic-typesetting.github.io) 0.17 is a single-file LaTeX
+engine that downloads the packages it needs. `acl.sty` and `acl_natbib.bst` in `docs/report/` come from
+[acl-org/acl-style-files](https://github.com/acl-org/acl-style-files) at commit `d5adc82`.
+
 ## Data
 
 - **Sample corpus** (`data/sample_corpus.jsonl`): written for this repo, for demos and tests.

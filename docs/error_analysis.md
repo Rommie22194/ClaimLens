@@ -11,7 +11,7 @@ below). The labels are in [`error_labels.csv`](error_labels.csv), one row per fa
 
 1. **Sample.** 50 of the 537 failures, drawn uniformly with seed 0.
 2. **Stage, by rule.** Each failure gets a stage from the data alone: was gold evidence in the top 5?
-3. **Cause, by reading.** One annotator read each claim, its gold label, and the five passages with
+3. **Cause, by reading.** One annotator, an AI assistant (Claude), read each claim, its gold label, and the five passages with
    their scores, and gave one cause: the first step of the pipeline that went wrong.
 
 | Cause | Meaning |
@@ -110,7 +110,7 @@ Better retrieval comes last: it addresses only 8 of the 50 sampled failures.
 
 ## Limitations
 
-- One annotator, no agreement measured. The `questionable_gold` and `needs_reasoning` labels are
+- One annotator (an AI assistant), no human check, no agreement measured. The `questionable_gold` and `needs_reasoning` labels are
   judgment calls; the stage labels are not.
 - One cause per failure hides failures with two problems. Example: claim 1430 has a questionable
   gold label and is also a case of finding 3.

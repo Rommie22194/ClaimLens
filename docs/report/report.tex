@@ -1,0 +1,237 @@
+% Build: tectonic report.tex   (writes report.pdf; see docs/reproduce.md)
+\documentclass[11pt]{article}
+\usepackage[preprint]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{graphicx}
+
+\newcommand{\ci}[2]{{\footnotesize [#1, #2]}}
+\newcommand{\lab}[1]{\textsc{#1}}
+
+\title{ClaimLens: How Much Does Social-Media Noise Hurt\\Retrieval-Augmented Fact-Checking?}
+\author{Krairawee \\ \url{https://github.com/Rommie22194/ClaimLens}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Fact-checking systems are mostly tested on clean claims, but the claims people meet online are full of
+typos, hashtags and links. We measure how much this noise hurts a small retrieval-augmented
+fact-checker, and how much normalizing the post recovers. On Climate-FEVER, synthetic noise lowers the
+share of claims with gold evidence in the top five passages from 66.8\% to 52.1\%. Cleaning rules recover
+half of that loss, and rules plus a T5 correction model recover 63\%. Verdicts are the weaker step: with
+clean input, macro-F1 is 0.438, not significantly above a classifier that never reads evidence. On 300
+real COVID-19 tweets normalization gives a small, significant gain in retrieval, but the verdict step
+fails to transfer. Judging each tweet in pieces raises macro-F1 from 0.245 to 0.353. A control with random cuts
+does equally well, which refutes our explanation that sentence boundaries cause the gain.
+\end{abstract}
+
+\section{Introduction}
+
+A post such as ``\emph{lol sea levls havent risen at alll since 1900 \#ClimateHoax}'' makes a checkable
+claim, but it looks little like the sentences that retrieval and inference models are trained on.
+Benchmarks such as FEVER \citep{thorne-etal-2018-fever} and Climate-FEVER
+\citep{diggelmann-etal-2020-climate} contain well-formed claims, so their scores do not show what happens
+to such a post. We ask:
+
+\begin{quote}
+\emph{How much does social-media noise hurt retrieval-augmented fact-checking, and how much of that loss
+does claim normalization recover?}
+\end{quote}
+
+We build ClaimLens, a pipeline of small public models that runs on a laptop CPU, and run the same claims
+through it clean, noisy and normalized. We then test it without further tuning on real COVID-19 tweets.
+Our contributions are (1) a paired measurement of the loss and recovery, by noise type and retriever;
+(2) a transfer test on real tweets with an oracle and a control that rejects our own first explanation;
+and (3) an open, tested implementation with a demo.
+
+\section{Related Work}
+
+\citet{sundriyal-etal-2023-chaos} introduce claim normalization, the task of turning a noisy post into a
+short, checkable claim. We use a narrower form, surface cleaning and spelling correction, and measure its
+effect on the later steps instead of on the text. \citet{zhuang-zuccon-2021-dealing} show that typos in
+queries hurt BERT-based retrievers and rerankers. We find the same for fact-checking claims and add other noise types.
+\citet{schuster-etal-2019-towards} show that claim-only classifiers do well on FEVER, which is why we
+report such a baseline. \citet{laban-etal-2022-summac} obtain better inconsistency detection by applying
+natural language inference (NLI) to sentence pairs; our tweet experiment has a similar design.
+
+\section{Method}
+
+\paragraph{Pipeline.} \emph{Normalize}: rules remove links, mentions and emojis, split CamelCase hashtags
+and expand slang. Optionally, a T5 model \citep{raffel-etal-2019-t5} fine-tuned for correction on JFLEG
+\citep{napoles-etal-2017-jfleg} then fixes typos. \emph{Retrieve}: BM25 \citep{robertson-zaragoza-2009-bm25}
+and e5-small-v2 embeddings \citep{wang-etal-2022-e5} are merged with reciprocal rank fusion
+\citep{cormack-etal-2009-rrf}, and a MiniLM cross-encoder reranks the top 50
+\citep[cf.][]{nogueira-cho-2019-passage}. \emph{Verify}: a small DeBERTa-v3 NLI model
+\citep{he-etal-2021-debertav3} scores each of the top five passages against the claim. The verdict is
+\lab{supports} if any entailment score reaches 0.02, \lab{refutes} if any contradiction score reaches
+0.995, the more confident of the two if both do, and \lab{not enough info} (NEI) otherwise. No model is
+fine-tuned by us.
+
+\paragraph{Data.} Climate-FEVER has 1,535 claims and 5,240 distinct candidate sentences, which form our
+corpus. We split the claims once into 30\% dev and 70\% test. All settings are tuned on dev, including
+the two extreme thresholds above. Retrieval is scored on the 743 test claims with gold evidence, verdicts
+on the 967 test claims not labeled \lab{disputed}. CoVERT \citep{mohr-etal-2022-covert} has 300 COVID-19 tweets with
+crowdsourced verdicts; we pool its 717 evidence snippets into a corpus.
+
+\paragraph{Noise.} A seeded generator turns a claim into a post with five noise types: \emph{surface}
+(emojis, a mention, a link), \emph{hashtag} (two words joined as a hashtag, plus topic tags),
+\emph{slang}, \emph{typo} (about 10\% of words) and \emph{case}. Labels and gold evidence do not change,
+so every comparison is paired.
+
+\paragraph{Statistics.} Intervals are 95\% percentile bootstrap intervals over claims (1,000 resamples).
+A difference is called significant if its paired bootstrap interval excludes zero. We do not correct for
+multiple comparisons.
+
+\section{Results on Climate-FEVER}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Input & Hit@5 & Macro-F1 \\
+\midrule
+Clean claim & .668 \ci{.633}{.701} & .438 \ci{.406}{.470} \\
+Noisy post & .521 \ci{.483}{.560} & .407 \ci{.376}{.437} \\
+\quad + rules & .594 \ci{.557}{.630} & .432 \ci{.400}{.466} \\
+\quad + rules + T5 & .614 \ci{.577}{.649} & .413 \ci{.380}{.443} \\
+\midrule
+Claim only & \multicolumn{1}{c}{--} & .427 \ci{.394}{.461} \\
+Always \lab{supports} & \multicolumn{1}{c}{--} & .214 \ci{.204}{.223} \\
+\bottomrule
+\end{tabular}
+\caption{Climate-FEVER test split. Hit@5 is the share of claims with a gold passage in the top five. The
+claim-only baseline is TF-IDF with logistic regression, trained on dev.}
+\label{tab:main}
+\end{table}
+
+\paragraph{Noise hurts retrieval, and normalization recovers part of it.} Noise costs 0.147 hit@5
+\ci{0.116}{0.183} (Table~\ref{tab:main}). Rules recover 0.073 and rules plus T5 recover 0.093, both
+significant. The extra gain of T5 over rules is not significant for hit@5 (+0.020
+\ci{$-$0.005}{0.046}).
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Loss in recall@5} & Rules \\
+\cmidrule(lr){2-4}
+Noise type & BM25 & e5 & Full & recover \\
+\midrule
+Typo & $-$.038* & $-$.052* & $-$.059* & .004 \\
+Hashtag & $-$.034* & $-$.062* & $-$.037* & .018* \\
+Surface & $-$.011* & $-$.018* & $-$.017* & .017* \\
+Slang & $-$.001 & $-$.007 & $-$.005 & .002 \\
+Case & .000 & .000 & .000 & .000 \\
+\bottomrule
+\end{tabular}
+\caption{Each noise type alone. \emph{Full} is hybrid retrieval with reranking; the last column is what
+the rules recover for it. * marks significant differences.}
+\label{tab:types}
+\end{table}
+
+\paragraph{Typos and hashtags cause most of the loss.} Table~\ref{tab:types} adds one noise type at a
+time. Rules undo surface noise completely and do nothing for typos. On typo-only posts, T5 adds 0.035
+recall@5 over rules for the full pipeline, about 60\% of the typo loss. With all noise types together, e5 loses
+more recall@5 (0.114) than BM25 (0.088).
+
+\paragraph{The verdict is the bottleneck.} No difference in macro-F1 between the four inputs is
+significant, and the full pipeline on clean claims does not significantly beat the claim-only baseline
+(+0.011 \ci{$-$0.033}{0.054}). A weak verdict step may hide the effect of better retrieval. Of the 537
+wrong verdicts on clean claims, 46\% had gold evidence in the top five. An AI assistant read 50 of them
+and labeled the cause; no second annotator checked the labels. By these labels, 30\% have a doubtful label or a claim too vague to check, 36\% are NLI errors on single passages,
+mostly contradiction scores for passages that merely differ, 18\% need several passages or
+background knowledge, and 16\% lack a relevant passage.
+
+\section{Transfer to Real Tweets}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Input & Recall@5 & Macro-F1 \\
+\midrule
+Raw tweet & .237 \ci{.202}{.276} & .248 \ci{.197}{.298} \\
++ rules & .256 \ci{.220}{.296} & .245 \ci{.197}{.297} \\
++ rules + T5 & .260 \ci{.223}{.299} & .247 \ci{.196}{.297} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{+ rules, NLI hypothesis changed}} \\
+Sentences & .256 & .353 \ci{.298}{.404} \\
+Random cuts & .256 & .351 / .366 / .350 \\
+\midrule
+Gold, whole tweet & \multicolumn{1}{c}{--} & .236 \ci{.181}{.285} \\
+Gold, sentences & \multicolumn{1}{c}{--} & .373 \ci{.316}{.426} \\
+Always \lab{supports} & \multicolumn{1}{c}{--} & .265 \\
+\bottomrule
+\end{tabular}
+\caption{CoVERT, 300 real COVID-19 tweets (290 with gold evidence for recall). Nothing is tuned on
+tweets. \emph{Gold} rows give NLI the annotated evidence. Random cuts use three seeds.}
+\label{tab:covert}
+\end{table}
+
+\paragraph{Retrieval gains carry over, verdicts do not.} On CoVERT (Table~\ref{tab:covert}),
+normalization improves recall@5 by 0.019 (rules) and 0.022 (rules plus T5). Both are significant but
+much smaller than on synthetic noise (0.051 and 0.070). Macro-F1 stays near 0.25 for every input, below always answering
+\lab{supports}. Giving NLI the gold evidence does not help (0.236), so retrieval is not the cause.
+
+\paragraph{Judging pieces helps, but not for the reason we expected.} We suspected that a whole tweet is
+a poor NLI hypothesis, because it mixes a claim with opinion over several sentences. We therefore judge
+every sentence and keep each passage's highest scores. We predicted before the run that macro-F1 with
+gold evidence would rise significantly. It did, by 0.137 \ci{0.085}{0.191}, and by 0.108
+\ci{0.053}{0.161} with retrieved passages. However, taking a maximum over pieces also gives
+each passage more chances to pass a threshold. As a control, we cut the same words into the same number
+of pieces at random positions. Random cuts score the same for all three seeds, with no significant
+difference. The gain is real, but sentence boundaries do not explain it. Shorter hypotheses and the
+extra chances remain as explanations, and our data do not separate them.
+
+\section{Two Fixes Found with the Demo}
+
+Using the web demo exposed two errors that the benchmark scores had hidden. The results above were measured before
+these fixes.
+
+\paragraph{Off-topic posts.} The NLI model scores unrelated pairs as contradictions: ``my cat learned to
+open the fridge today'' was \lab{refuted} by climate facts. We now ignore passages with a reranker score
+below $-5$, a threshold tuned on Climate-FEVER dev. We test it with posts checked against the wrong
+corpus, where NEI is the only right answer. Wrong verdicts fall from 20.0\% to 2.0\% for COVID-19
+tweets on the climate corpus, and from 21.6\% to 0.7\% for climate claims on the COVID-19 corpus.
+Macro-F1 on clean Climate-FEVER claims rises to 0.448 (+0.010 \ci{0.003}{0.018}).
+
+\paragraph{Trailing hashtags.} The words of a final \emph{\#ClimateCrisis} became part of the claim and
+turned a correct \lab{supports} into NEI. We now drop such tags, unless they complete the sentence. On
+noisy posts with rules, macro-F1 rises from 0.441 to 0.470 (+0.029 \ci{0.000}{0.057}), which is only
+just significant. On tweets the change is not significant, since only 28 of 300 end in such tags.
+
+\section{Limitations}
+
+The main noise is synthetic, uses one seed, and was designed by us together with the rules, so recovery
+may look better than in practice; the smaller gain on tweets points the same way. Both corpora are closed
+sets, which makes retrieval easier than on the open web. CoVERT is small and 66\% of its labels are
+\lab{supports}. The off-topic test uses posts from another domain, which is the easy case. The system
+covers English only. With accuracy below 50\% on Climate-FEVER, its verdicts are research output and not
+a judgment on truth.
+
+\section{Conclusion}
+
+Social-media noise clearly hurts evidence retrieval, and cheap normalization recovers half or more of the loss on
+synthetic posts and a little on real tweets. The larger problem is the verdict. An off-the-shelf NLI
+model is poorly calibrated for this task, transfers badly to tweets, and confuses unrelated passages with
+contradicting ones. The next steps are to calibrate or fine-tune the verifier on
+claim--passage pairs, to separate the two remaining explanations for the gain from shorter pieces, and
+to test on more health-related posts.
+
+\section*{Reproducibility and AI Assistance}
+
+Every number comes from a script in the repository, with pinned data, fixed seeds and stored outputs.
+The code, the experiments and this report were prepared with the help of an AI coding assistant (Claude),
+including the cause labels in the error analysis.
+
+\bibliography{report}
+
+\end{document}
