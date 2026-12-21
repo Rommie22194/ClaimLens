@@ -168,6 +168,7 @@ Evidence read (E = entails, C = contradicts, N = neutral):
 | `claimlens/evaluate.py`, `e2e.py`, `tune.py` | Metrics, bootstrap intervals, tuning on dev |
 | `claimlens/noise_eval.py`, `ablation.py`, `covert_eval.py`, `offtopic.py`, `hashtags.py`, `errors.py` | One script per experiment |
 | `results/` | Output of every experiment, as JSON |
+| `LICENSE` | MIT License for the code |
 | `docs/` | [Report](docs/report.pdf), [detailed results](docs/results.md), [how to reproduce them](docs/reproduce.md), [error analysis](docs/error_analysis.md) |
 
 Run the tests with `python -m pytest -q` (downloads the T5 model too). CI runs the setup script and the
@@ -186,3 +187,9 @@ The project was built in 20 planned days, and [ROADMAP.md](ROADMAP.md) shows wha
   non-commercial use only).
 
 Dataset statistics and pinned versions are in [docs/reproduce.md](docs/reproduce.md#data).
+
+## License
+
+The code is under the [MIT License](LICENSE). The datasets and models keep their own licenses, listed
+above, and `docs/report/acl.sty` and `acl_natbib.bst` come from
+[acl-org/acl-style-files](https://github.com/acl-org/acl-style-files).
