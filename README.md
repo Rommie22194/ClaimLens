@@ -8,7 +8,10 @@ Most fact-checking systems are built and tested on clean, well-written claims. R
 typos, hashtags, emojis, slang and links. ClaimLens takes a raw post, cleans it into a claim, retrieves
 evidence, and answers `SUPPORTS`, `REFUTES` or `NOT_ENOUGH_INFO` with the passages it relied on.
 
-![The demo: a post with typos and a hashtag is cleaned, and the verdict is REFUTES with the cited passage](docs/images/demo-refutes.png)
+![The demo: a post with typos, an emoji and a hashtag is typed in, cleaned into a claim, and judged REFUTES with the cited passage](docs/images/demo.gif)
+
+*The web demo on the 12-fact sample corpus, with the T5 option on. The cited passage says sea level has
+risen about 20 cm since 1900. The verdict is often wrong on harder posts; see [Limitations](#limitations).*
 
 ## Research question
 
