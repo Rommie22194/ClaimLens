@@ -46,7 +46,7 @@ in an interview.
 | 17 ✅ | Dec 30 | Final README: architecture diagram, results table, screenshots | README reads well for a stranger |
 | 18 ✅ | Dec 31 | Technical report (4 pages, ACL style): motivation, method, results, limitations | `docs/report.pdf` |
 | 19 ✅ | Jan 1 | Demo GIF, clean up, tag `v1.0` | Release `v1.0` on GitHub |
-| 20 | Jan 2 | Application package: research statement that links this project to the NAIST Social Computing Laboratory (fake news and rumor detection, health surveillance on social media) | Statement draft and final repo link |
+| 20 ✅ | Jan 2 | Application package: research statement that links this project to the NAIST Social Computing Laboratory (fake news and rumor detection, health surveillance on social media) | Statement draft and final repo link |
 
 ## If you fall behind
 
