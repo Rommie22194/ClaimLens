@@ -174,8 +174,6 @@ Evidence read (E = entails, C = contradicts, N = neutral):
 Run the tests with `python -m pytest -q` (downloads the T5 model too). CI runs the setup script and the
 tests on Python 3.10 and 3.12 for every push.
 
-The project was built in 20 planned days, and [ROADMAP.md](ROADMAP.md) shows what each day had to deliver.
-
 ## Data and models
 
 - **Climate-FEVER**: 1,535 real-world climate claims and 5,240 Wikipedia sentences, split once into 30%
